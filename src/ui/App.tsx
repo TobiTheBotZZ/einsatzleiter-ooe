@@ -5,6 +5,8 @@ import { BottomSheet, HeimPanel, Menue, StationCard, StationPicker, TopBar } fro
 import { MapView, zeigeGebiet } from './map/MapView';
 import { starteSpiel } from './spiel';
 import { AlarmOverlay, DebugPanel } from './spiel-ui';
+import { LageBanner } from './einsatz-ui';
+import { routingVorwaermen } from './routing';
 import {
   ausgewaehltId,
   datenStand,
@@ -35,6 +37,7 @@ async function init() {
     zeigeGebiet(heimId.value);
     await starteSpiel();
   }
+  routingVorwaermen();
 }
 
 export function App() {
@@ -70,6 +73,7 @@ export function App() {
         </div>
       )}
       <DebugPanel gebietId={aus} />
+      <LageBanner />
       <AlarmOverlay />
       <Menue />
     </div>

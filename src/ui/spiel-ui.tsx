@@ -6,13 +6,13 @@ import type { Rate } from '../engine/sim/simulation';
 import { ortszeit, STUNDE_MS } from '../engine/time/calendar';
 import { REGION_NAME, type WetterLage } from '../engine/weather/types';
 import { fliegeZuEreignis } from './map/MapView';
+import { AusrueckAuswahl } from './einsatz-ui';
 import {
   aktiverAlarm,
   alarme,
   bisZumNaechstenEinsatz,
   debugAn,
   einsatzModell,
-  quittieren,
   rate,
   setzeRate,
   simulation,
@@ -164,12 +164,7 @@ export function AlarmOverlay() {
         {zustaendig ? 'Eigenes Einsatzgebiet' : 'Unterstützung (Nachbarschaftshilfe)'} · alarmiert:{' '}
         {e.alarmiert.map((id) => stationById.value.get(id)?.name ?? id).join(', ')}
       </p>
-      <div class="alarm-aktionen">
-        <button class="btn alarm-btn" onClick={quittieren} data-testid="quittieren">
-          Alarm quittieren
-        </button>
-      </div>
-      <p class="alarm-hinweis">Ausrücken, Anfahrt und Lageerkundung folgen in Meilenstein 3.</p>
+      <AusrueckAuswahl />
     </div>
   );
 }

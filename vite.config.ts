@@ -30,8 +30,8 @@ export default defineConfig({
       },
       workbox: {
         // App-Shell + statische Daten offline verfügbar
-        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,pbf,json,geojson,webmanifest}'],
-        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,pbf,json,geojson,webmanifest,bin}'],
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',
         runtimeCaching: [
           {

@@ -35,6 +35,7 @@ import { bboxOfMultiPolygon, pointInMultiPolygon, type MultiPolygon } from '../.
 import { strKey, uniform } from '../../engine/rng';
 import { STUNDE_MS } from '../../engine/time/calendar';
 import { debugAn, einsatzModell, simulation, spielzeit } from '../spiel';
+import { fahrzeugPosition, fahrzeuge as fahrzeugeSig } from '../einsatzleitung';
 
 const OOE_BOUNDS: [[number, number], [number, number]] = [[12.75, 47.45], [14.99, 48.78]];
 const FARBE = { FF: '#c62828', BF: '#6a1b9a', BtF: '#ef6c00', unbekannt: '#546e7a' } as const;
@@ -127,6 +128,33 @@ function debugKarteAktualisieren(map: MLMap) {
   }
 }
 
+/** Fahrzeuge und Routen der laufenden Einsätze (Positionen zur Spielzeit) */
+let letzteFzAktualisierung = 0;
+function fahrzeugeAktualisieren(map: MLMap, erzwingen = false) {
+  const jetzt = performance.now();
+  if (!erzwingen && jetzt - letzteFzAktualisierung < 250) return;
+  letzteFzAktualisierung = jetzt;
+  const z = simulation()?.z;
+  const fzSrc = map.getSource('fahrzeuge') as GeoJSONSource | undefined;
+  const rtSrc = map.getSource('routen') as GeoJSONSource | undefined;
+  if (!z || !fzSrc || !rtSrc) return;
+  const t = z.spielzeit;
+  const unterwegs = Object.values(z.fahrzeuge).filter((f) => f.status !== 'bereit' && f.einsatzId);
+  fzSrc.setData({
+    type: 'FeatureCollection',
+    features: unterwegs.flatMap((f) => {
+      const p = fahrzeugPosition(z, f, t);
+      return p ? [{ type: 'Feature' as const, properties: { name: f.name.replace(/ .*$/, ''), eigen: f.eigen ? 1 : 0, status: f.status }, geometry: { type: 'Point' as const, coordinates: p } }] : [];
+    }),
+  });
+  rtSrc.setData({
+    type: 'FeatureCollection',
+    features: unterwegs
+      .filter((f) => (f.status === 'anfahrt' || f.status === 'ausrueckend') && z.routen[f.id])
+      .map((f) => ({ type: 'Feature' as const, properties: { eigen: f.eigen ? 1 : 0 }, geometry: { type: 'LineString' as const, coordinates: z.routen[f.id]!.geo } })),
+  });
+}
+
 function stationenGeoJson(): GeoJSON.FeatureCollection {
   return {
     type: 'FeatureCollection',
@@ -156,6 +184,8 @@ function overlaysHinzufuegen(map: MLMap, k: Kartenhintergrund) {
     clusterRadius: 38,
   });
 
+  map.addSource('fahrzeuge', { type: 'geojson', data: leer });
+  map.addSource('routen', { type: 'geojson', data: leer });
   if (offline) {
     map.addLayer({ id: 'land-fill', type: 'fill', source: 'land', paint: { 'fill-color': '#f3f1ea' } });
   }
@@ -280,7 +310,33 @@ function overlaysHinzufuegen(map: MLMap, k: Kartenhintergrund) {
     },
     paint: { 'text-color': '#1b1b1b', 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
   });
+  map.addLayer({
+    id: 'routen-linie',
+    type: 'line',
+    source: 'routen',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': ['case', ['==', ['get', 'eigen'], 1], '#d50000', '#5c6bc0'], 'line-width': 3.5, 'line-opacity': 0.75, 'line-dasharray': [1.5, 1] },
+  });
+  map.addLayer({
+    id: 'fahrzeug-punkt',
+    type: 'circle',
+    source: 'fahrzeuge',
+    paint: {
+      'circle-radius': 7,
+      'circle-color': ['case', ['==', ['get', 'eigen'], 1], '#d50000', '#3949ab'],
+      'circle-stroke-color': '#fff',
+      'circle-stroke-width': 2.5,
+    },
+  });
+  map.addLayer({
+    id: 'fahrzeug-name',
+    type: 'symbol',
+    source: 'fahrzeuge',
+    layout: { 'text-field': ['get', 'name'], 'text-font': fontB, 'text-size': 11, 'text-offset': [0, -1.3], 'text-allow-overlap': true },
+    paint: { 'text-color': '#111', 'text-halo-color': '#fff', 'text-halo-width': 1.8 },
+  });
   hervorhebungAktualisieren(map);
+  fahrzeugeAktualisieren(map, true);
 }
 
 function hervorhebungAktualisieren(map: MLMap) {
@@ -397,6 +453,11 @@ export function MapView() {
     map.on('style.load', () => {
       letzteDebugStunde = -1;
     });
+    const stopFz = effect(() => {
+      void spielzeit.value;
+      void fahrzeugeSig.value;
+      fahrzeugeAktualisieren(map);
+    });
     const stopHl = effect(() => {
       void heimId.value;
       void ausgewaehltId.value;
@@ -437,6 +498,7 @@ export function MapView() {
       stopDaten();
       stopHl();
       stopDebug();
+      stopFz();
       map.remove();
       mapRef = null;
     };

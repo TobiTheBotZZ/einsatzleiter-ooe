@@ -5,7 +5,8 @@ import type { Ereignis } from '../engine/incidents/generator';
 import type { MerkmaleFile } from '../engine/incidents/features';
 import { baueGebiete } from '../engine/incidents/gebiete';
 import { EinsatzModell, type ModellParameter } from '../engine/incidents/model';
-import { neuerZustand, Simulation, type Rate, type SimZustand } from '../engine/sim/simulation';
+import { migriere, neuerZustand, Simulation, type Rate, type SimZustand } from '../engine/sim/simulation';
+import { eigeneFahrzeugeSicherstellen, einsatzTakt, ladeFuhrpark, rueckeAus, syncFz } from './einsatzleitung';
 import { STUNDE_MS } from '../engine/time/calendar';
 import {
   dekodiere,
@@ -36,6 +37,10 @@ export const spielBereit = signal(false);
 export const sucheLaeuft = signal(false);
 /** Zähler, um abhängige Anzeigen (Debug, Wetter) bei jedem Tick zu aktualisieren */
 export const tick = signal(0);
+/** gewünschter Reiter im Bottom-Sheet (z. B. nach dem Ausrücken → „Einsatz“) */
+export const reiterWunsch = signal<string | null>(null);
+
+const laufend = (z: SimZustand) => z.einsaetze.some((e) => e.phase !== 'beendet');
 
 let modell: EinsatzModell | null = null;
 let sim: Simulation | null = null;
@@ -43,8 +48,9 @@ let jahresDaten: JahresDaten[] = [];
 let generatorQ: GeneratorQuelle | null = null;
 
 export const simulation = () => sim;
-// für E2E-Tests (nur lesend genutzt)
+// für E2E-Tests: Zustand lesen und (nur in Tests) einen schnelleren Zeitraffer setzen
 (globalThis as unknown as { __spiel?: () => Simulation | null }).__spiel = () => sim;
+(globalThis as unknown as { __setzeRate?: (r: number) => void }).__setzeRate = (r: number) => (rate.value = r as Rate);
 export const einsatzModell = () => modell;
 
 async function getJson<T>(p: string): Promise<T> {
@@ -130,22 +136,31 @@ export async function starteSpiel(neu?: { modus: WetterModus; jahr?: number }): 
   const heim = heimId.value;
   if (!heim) return;
   spielBereit.value = false;
-  const m = await ladeModell();
+  const [m] = await Promise.all([ladeModell(), ladeFuhrpark()]);
   let z = await lade<SimZustand>('sim');
   if (neu || !z || z.heimId !== heim || z.version !== 1) {
     const modus = neu?.modus ?? 'generator';
     const jahr = neu?.jahr ?? 2024;
-    z = neuerZustand(heim, Math.floor(Math.random() * 2 ** 31), startzeit(modus, jahr), modus, modus === 'historisch' ? jahr : undefined);
+    // ?seed=… erlaubt reproduzierbare Spiele (Tests, Fehlersuche)
+    const seedParam = Number(new URLSearchParams(location.search).get('seed'));
+    const seed = Number.isFinite(seedParam) && seedParam > 0 ? seedParam : Math.floor(Math.random() * 2 ** 31);
+    z = neuerZustand(heim, seed, startzeit(modus, jahr), modus, modus === 'historisch' ? jahr : undefined);
   }
+  migriere(z);
+  eigeneFahrzeugeSicherstellen(z);
   wetterModus.value = z.wetterModus;
   if (z.wetterJahr) wetterJahr.value = z.wetterJahr;
   sim = new Simulation(m, await baueQuelle(z), z);
 
-  // Nachsimulation: Zeit lief bei geschlossener App weiter – bis zum ersten Alarm (dort hält die Zeit an)
-  if (!neu) {
+  // Nachsimulation: Zeit lief bei geschlossener App weiter – bis zum ersten Alarm (dort hält die Zeit an).
+  // Bei laufendem Einsatz hält die Zeit an: ohne Einsatzleiter:in läuft nichts weiter.
+  if (!neu && laufend(z)) {
+    zeigeHinweis('Laufender Einsatz – die Spielzeit war angehalten.');
+  } else if (!neu) {
     const ziel = z.wetterModus === 'live' ? Date.now() : sim.nachsimulationsZiel(Date.now());
     const vorher = z.spielzeit;
     const r = await vorwaertsInEtappen(ziel, true);
+    einsatzTakt(z, z.spielzeit); // Rückfahrt/Wiederherstellung nachziehen
     const stunden = (z.spielzeit - vorher) / STUNDE_MS;
     if (r?.angehalten && r.alarme[0]) {
       aktiverAlarm.value = r.alarme[0];
@@ -177,6 +192,7 @@ function sync() {
   if (!sim) return;
   spielzeit.value = sim.z.spielzeit;
   alarme.value = [...sim.z.alarme];
+  syncFz(sim.z);
   tick.value++;
 }
 
@@ -196,11 +212,16 @@ function schleife(now: number) {
   if (sim && spielBereit.value && !aktiverAlarm.value && rate.value > 0) {
     let ziel = sim.z.spielzeit + dt * rate.value;
     if (sim.z.wetterModus === 'live') ziel = Math.min(Date.now(), ziel);
+    const vorher = sim.z.spielzeit;
     const r = sim.vorwaerts(ziel, true);
     if (r.umfeld.length) umfeldHeute.value = [...r.umfeld, ...umfeldHeute.value].slice(0, 50);
     if (r.angehalten && r.alarme[0]) alarmAusloesen(r.alarme[0]);
+    if (einsatzTakt(sim.z, sim.z.spielzeit)) rate.value = 0; // Auto-Pause bei neuer Lageinfo
     spielzeit.value = sim.z.spielzeit;
-    if (Math.floor(sim.z.spielzeit / 60_000) !== Math.floor((sim.z.spielzeit - dt * rate.value) / 60_000)) tick.value++;
+    if (Math.floor(sim.z.spielzeit / 60_000) !== Math.floor(vorher / 60_000)) {
+      syncFz(sim.z);
+      tick.value++;
+    }
     if (now - letztesSichern > 10_000) {
       letztesSichern = now;
       void sichern();
@@ -228,12 +249,26 @@ function alarmAusloesen(e: Ereignis) {
   navigator.vibrate?.([300, 120, 300, 120, 600]);
 }
 
+/** Alarm ohne Ausrücken quittieren (z. B. keine Fahrzeuge frei) */
 export function quittieren() {
   const e = aktiverAlarm.value;
   if (!e || !sim) return;
   sim.z.quittiert.push(e.id);
   aktiverAlarm.value = null;
   void sichern();
+}
+
+/** Alarm annehmen und mit den gewählten Fahrzeugen ausrücken */
+export async function ausrueckenMit(auswahl: string[]) {
+  const e = aktiverAlarm.value;
+  if (!e || !sim) return;
+  await rueckeAus(sim.z, e, auswahl);
+  sim.z.quittiert.push(e.id);
+  aktiverAlarm.value = null;
+  rate.value = 1;
+  reiterWunsch.value = 'einsatz';
+  sync();
+  await sichern();
 }
 
 export function setzeRate(r: Rate) {
@@ -252,17 +287,23 @@ export async function bisZumNaechstenEinsatz() {
     zeigeHinweis('Im Live-Wettermodus kann nicht über „jetzt“ hinaus gespult werden.');
     return;
   }
+  if (laufend(sim.z)) {
+    zeigeHinweis('Erst den laufenden Einsatz beenden.');
+    return;
+  }
   sucheLaeuft.value = true;
   try {
     for (let i = 0; i < 40; i++) {
       const e = sim.naechsterAlarm(24 * 10);
       if (e) {
         const r = sim.vorwaerts(e.t, true);
+        einsatzTakt(sim.z, sim.z.spielzeit);
         sync();
         if (r.alarme[0]) alarmAusloesen(r.alarme[0]);
         return;
       }
       sim.vorwaerts(sim.z.spielzeit + 24 * 10 * STUNDE_MS, true);
+      einsatzTakt(sim.z, sim.z.spielzeit);
       sync();
       await new Promise((r) => setTimeout(r, 0));
     }

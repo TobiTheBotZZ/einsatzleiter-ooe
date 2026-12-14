@@ -21,8 +21,10 @@ import {
   type SheetStufe,
 } from './state';
 import { fmtDist, fmtZahl, suche, TYP_LANG } from './util';
-import { spielBereit, starteSpiel } from './spiel';
+import { reiterWunsch, spielBereit, starteSpiel } from './spiel';
 import { EinsatzListe, SpielLeiste, SpielMenue } from './spiel-ui';
+import { BerichtListe, EinsatzPanel, FahrzeugListe } from './einsatz-ui';
+import { einsaetze } from './einsatzleitung';
 
 /* ---------------------------------------------------------------- Top-Leiste */
 
@@ -332,13 +334,30 @@ export function StationCard({ id }: { id: string }) {
 
 /* ---------------------------------------------------------------- Eigene Wache */
 
-type Reiter = 'einsaetze' | 'fahrzeuge' | 'mannschaft';
+type Reiter = 'einsatz' | 'einsaetze' | 'fahrzeuge' | 'mannschaft';
 
 export function HeimPanel({ id }: { id: string }) {
   const reiter = useSignal<Reiter>('einsaetze');
   const s = stationById.value.get(id);
   const g = gebietById.value.get(id)?.properties;
+  const aktiv = einsaetze.value.length > 0;
+  useEffect(() => {
+    if (reiterWunsch.value) {
+      reiter.value = reiterWunsch.value as Reiter;
+      reiterWunsch.value = null;
+      if (sheet.value === 'peek') sheet.value = 'half';
+    }
+  }, [reiterWunsch.value]);
+  useEffect(() => {
+    if (!aktiv && reiter.value === 'einsatz') reiter.value = 'einsaetze';
+  }, [aktiv]);
   if (!s) return null;
+  const reiterListe: [Reiter, string][] = [
+    ...(aktiv ? ([['einsatz', 'Einsatz']] as [Reiter, string][]) : []),
+    ['einsaetze', 'Alarme'],
+    ['fahrzeuge', 'Fahrzeuge'],
+    ['mannschaft', 'Mannschaft'],
+  ];
   return (
     <div class="heim" data-testid="heim">
       <div class="info-kopf">
@@ -354,32 +373,32 @@ export function HeimPanel({ id }: { id: string }) {
         </button>
       </div>
       <div class="reiter" role="tablist">
-        {(
-          [
-            ['einsaetze', 'Einsätze'],
-            ['fahrzeuge', 'Fahrzeuge'],
-            ['mannschaft', 'Mannschaft'],
-          ] as const
-        ).map(([k, label]) => (
+        {reiterListe.map(([k, label]) => (
           <button
             key={k}
             role="tab"
             aria-selected={reiter.value === k}
-            class={`reiter-btn ${reiter.value === k ? 'aktiv' : ''}`}
+            class={`reiter-btn ${reiter.value === k ? 'aktiv' : ''} ${k === 'einsatz' ? 'reiter-einsatz' : ''}`}
             onClick={() => (reiter.value = k)}
+            data-testid={`reiter-${k}`}
           >
             {label}
           </button>
         ))}
       </div>
       <div class="reiter-inhalt">
-        {reiter.value === 'einsaetze' && (spielBereit.value ? <EinsatzListe /> : <p class="leer">Spiel wird geladen …</p>)}
-        {reiter.value === 'fahrzeuge' && (
-          <p class="leer">Fuhrpark und Einsatzbereitschaft folgen in Meilenstein 3.</p>
-        )}
-        {reiter.value === 'mannschaft' && (
-          <p class="leer">Mannschaft, Verfügbarkeit und Atemschutz folgen in Meilenstein 4.</p>
-        )}
+        {reiter.value === 'einsatz' && <EinsatzPanel />}
+        {reiter.value === 'einsaetze' &&
+          (spielBereit.value ? (
+            <>
+              <EinsatzListe />
+              <BerichtListe />
+            </>
+          ) : (
+            <p class="leer">Spiel wird geladen …</p>
+          ))}
+        {reiter.value === 'fahrzeuge' && <FahrzeugListe />}
+        {reiter.value === 'mannschaft' && <p class="leer">Mannschaft, Verfügbarkeit und Atemschutzträger folgen in Meilenstein 4.</p>}
       </div>
     </div>
   );

@@ -671,3 +671,215 @@ body,
 .modal .btn {
   margin-top: 8px;
 }
+
+/* -------- Ausrücken / Einsatzführung (M3) */
+.ausrueck {
+  margin-top: 8px;
+}
+.ausrueck-titel {
+  font-size: 13px;
+  opacity: 0.9;
+  margin-bottom: 6px;
+}
+.fz-chips,
+.aufgaben {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fz-chip,
+.aufgabe-chip {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.fz-chip.an {
+  background: #fff;
+  color: #b71c1c;
+}
+.fz-chip:disabled {
+  opacity: 0.45;
+}
+.fz-chip-status {
+  font-weight: 400;
+}
+.alarm-aktionen.zwei {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+}
+.alarm-btn-sekundaer {
+  background: transparent;
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+}
+.aufgabe-chip {
+  color: var(--fg);
+  border-color: var(--linie);
+  background: var(--bg2);
+  min-height: 38px;
+}
+.aufgabe-chip.an {
+  background: var(--rot);
+  border-color: var(--rot);
+  color: #fff;
+}
+.aufgabe-chip:disabled {
+  opacity: 0.4;
+}
+.einsatz {
+  margin-bottom: 18px;
+}
+.einsatz-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.einsatz-titel {
+  font-weight: 800;
+  font-size: 17px;
+}
+.phase {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--bg2);
+}
+.ph-massnahmen,
+.ph-erkundung {
+  background: #ffe0b2;
+  color: #7a3c00;
+}
+.ph-abschluss {
+  background: #c8e6c9;
+  color: #1b5e20;
+}
+.lagebild {
+  background: var(--bg2);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 10px 0;
+  display: grid;
+  gap: 8px;
+}
+.balken-label {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.balken-spur {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--linie);
+  overflow: hidden;
+}
+.balken-fuellung {
+  height: 100%;
+  background: #2e7d32;
+  transition: width 0.3s;
+}
+.balken-fuellung.rot {
+  background: #e53935;
+}
+.fz-karte {
+  border-bottom: 1px solid var(--linie);
+  padding: 8px 2px;
+}
+.fz-kopf {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+.fz-name {
+  font-weight: 700;
+}
+.fz-status {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.st-bereit {
+  color: #2e7d32;
+}
+.st-anfahrt,
+.st-ausrueckend {
+  color: #e65100;
+}
+.st-vorOrt {
+  color: #c62828;
+}
+.st-wiederherstellung,
+.st-rueckfahrt {
+  color: #6d4c41;
+}
+.fz-karte .aufgaben {
+  margin-top: 6px;
+}
+.fehler {
+  color: #c62828;
+}
+.faehigkeiten {
+  color: var(--fg2);
+  margin-top: 2px;
+}
+.meldungen {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+}
+.meldungen li {
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--linie);
+}
+.meldungen li.wichtig {
+  font-weight: 600;
+}
+.lage-banner {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: calc(env(safe-area-inset-top) + var(--topbar-h) + 6px);
+  z-index: 12;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #263238;
+  color: #fff;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.lage-banner span {
+  flex: 1;
+}
+.reiter-einsatz {
+  color: #c62828 !important;
+}
+.note {
+  font-weight: 800;
+  font-size: 13px;
+}
+.note.n1,
+.note.n2 {
+  color: #2e7d32;
+}
+.note.n4,
+.note.n5 {
+  color: #c62828;
+}
+.bericht {
+  border-bottom: 1px solid var(--linie);
+  padding: 8px 2px;
+}

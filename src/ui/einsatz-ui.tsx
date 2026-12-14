@@ -1,0 +1,359 @@
+import { useSignal } from '@preact/signals';
+import { useEffect } from 'preact/hooks';
+import { STICHWORT_BY_ID } from '../engine/incidents/catalog';
+import { TYP_BY_ID } from '../engine/fleet/types';
+import {
+  aufgabeMoeglich,
+  AUFGABE_TEXT,
+  ausrueckVorschlag,
+  fehlendeFaehigkeiten,
+  MIN,
+  STATUS_TEXT,
+  type AufgabeTyp,
+  type Einsatz,
+  type FahrzeugZustand,
+} from '../engine/operation/einsatz';
+import {
+  aufgabeSetzen,
+  dispoLaeuft,
+  einsaetze,
+  einsatzBeenden,
+  fahrzeuge,
+  fuhrpark,
+  lageHinweis,
+  nachalarmieren,
+  vorschlagUebernehmen,
+} from './einsatzleitung';
+import { zeigeHinweis } from './state';
+import { aktiverAlarm, ausrueckenMit, quittieren, rate, simulation, spielzeit } from './spiel';
+import { fmtSpielzeit } from './spiel-ui';
+import { heimId, stationById } from './state';
+
+const ROEMISCH = ['', 'I', 'II', 'III', 'IV'];
+const FAEHIGKEIT_TEXT: Record<string, string> = {
+  hydraulik: 'hydraulischem Rettungsgerät', seilwinde: 'Seilwinde', atemschutz: 'Atemschutz', pumpe: 'Pumpe',
+  tauchpumpe: 'Tauchpumpe', oelwehr: 'Ölbindemittel', motorsaege: 'Motorsäge', schadstoff: 'Schadstoffausrüstung',
+  tank: 'Löschwassertank', kran: 'Kran', hubrettung: 'Hubrettungsgerät',
+};
+const fmtMin = (ms: number) => {
+  const m = Math.max(0, Math.round(ms / MIN));
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+};
+
+/* ------------------------------------------------------------ Ausrücken im Alarm */
+
+export function AusrueckAuswahl() {
+  const e = aktiverAlarm.value;
+  const eigene = fahrzeuge.value.filter((f) => f.eigen);
+  const auswahl = useSignal<Set<string>>(new Set());
+  useEffect(() => {
+    if (e) auswahl.value = new Set(ausrueckVorschlag(e.stichwort, eigene));
+  }, [e?.id]);
+  if (!e) return null;
+  const bereit = eigene.filter((f) => f.status === 'bereit');
+  const umschalten = (id: string) => {
+    const s = new Set(auswahl.value);
+    if (s.has(id)) s.delete(id);
+    else s.add(id);
+    auswahl.value = s;
+  };
+  return (
+    <div class="ausrueck" data-testid="ausrueck">
+      <div class="ausrueck-titel">Fahrzeuge (Vorschlag vorausgewählt)</div>
+      {eigene.length === 0 && <p class="klein">Kein Fuhrpark geladen.</p>}
+      <div class="fz-chips">
+        {eigene.map((f) => (
+          <button
+            key={f.id}
+            class={`fz-chip ${auswahl.value.has(f.id) ? 'an' : ''}`}
+            disabled={f.status !== 'bereit'}
+            onClick={() => umschalten(f.id)}
+            aria-pressed={auswahl.value.has(f.id)}
+            title={f.status !== 'bereit' ? STATUS_TEXT[f.status] : ''}
+          >
+            {f.name.replace(/ .*$/, '')}
+            {f.status !== 'bereit' && <span class="fz-chip-status"> · {STATUS_TEXT[f.status]}</span>}
+          </button>
+        ))}
+      </div>
+      <div class="alarm-aktionen zwei">
+        <button
+          class="btn alarm-btn"
+          disabled={auswahl.value.size === 0 || dispoLaeuft.value || bereit.length === 0}
+          onClick={() => void ausrueckenMit([...auswahl.value])}
+          data-testid="ausruecken"
+        >
+          {dispoLaeuft.value ? 'Routen werden berechnet …' : `Ausrücken (${auswahl.value.size})`}
+        </button>
+        <button class="btn alarm-btn-sekundaer" onClick={quittieren} data-testid="quittieren">
+          Nicht ausrücken
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ Einsatzführung */
+
+function Balken({ wert, max, label, rot }: { wert: number; max: number; label: string; rot?: boolean }) {
+  const p = max > 0 ? Math.max(0, Math.min(100, (wert / max) * 100)) : 0;
+  return (
+    <div class="balken">
+      <div class="balken-label">{label}</div>
+      <div class="balken-spur">
+        <div class={`balken-fuellung ${rot ? 'rot' : ''}`} style={{ width: `${p}%` }} />
+      </div>
+    </div>
+  );
+}
+
+const AUFGABEN: AufgabeTyp[] = ['menschenrettung', 'innenangriff', 'aussenangriff', 'wasserversorgung', 'technisch', 'auspumpen', 'absicherung', 'bereitstellung'];
+
+function relevanteAufgaben(e: Einsatz): AufgabeTyp[] {
+  const L = e.lage;
+  if (!e.bekannt.lage) return ['bereitstellung', 'absicherung'];
+  return AUFGABEN.filter((a) => {
+    if (a === 'menschenrettung') return L.personenGefaehrdet > 0 || L.eingeklemmt > 0;
+    if (a === 'innenangriff' || a === 'aussenangriff' || a === 'wasserversorgung') return L.art === 'brand';
+    if (a === 'auspumpen') return L.wasserM3 > 0;
+    if (a === 'technisch') return L.technikPmin > 0 || L.nachloeschenPmin > 0;
+    if (a === 'absicherung') return L.absicherungNoetig;
+    return true;
+  });
+}
+
+function FahrzeugKarte({ f, e, t }: { f: FahrzeugZustand; e: Einsatz; t: number }) {
+  const z = simulation()?.z;
+  const ty = TYP_BY_ID.get(f.typ)!;
+  const steuerbar = f.eigen || e.zustaendig;
+  const st = stationById.value.get(f.stationId);
+  const fehler = useSignal<string | null>(null);
+  const eta = f.status === 'anfahrt' || f.status === 'ausrueckend' ? (f.ankunft ?? t) - t : 0;
+  return (
+    <li class={`fz-karte ${f.eigen ? 'eigen' : ''}`} data-testid="fz-karte">
+      <div class="fz-kopf">
+        <span class="fz-name">{f.name}</span>
+        <span class={`fz-status st-${f.status}`}>{STATUS_TEXT[f.status]}{eta > 0 ? ` · ${fmtMin(eta)}` : ''}</span>
+      </div>
+      <div class="muted klein">
+        {!f.eigen && `${st?.name ?? ''} · `}1:{f.besatzung - 1}
+        {ty.wasserL > 0 && ` · Tank ${Math.round(f.wasserL)}/${ty.wasserL} l`}
+        {ty.atemschutzGeraete > 0 && ` · AS ${f.atemschutzVoll}/${ty.atemschutzGeraete}`}
+        {f.aufgabe && ` · ${AUFGABE_TEXT[f.aufgabe]}`}
+      </div>
+      {f.status === 'vorOrt' && steuerbar && e.phase !== 'beendet' && z && (
+        <div class="aufgaben">
+          {relevanteAufgaben(e).map((a) => {
+            const grund = aufgabeMoeglich(f, a, e);
+            return (
+              <button
+                key={a}
+                class={`aufgabe-chip ${f.aufgabe === a ? 'an' : ''}`}
+                disabled={!!grund}
+                title={grund ?? ''}
+                onClick={() => (fehler.value = aufgabeSetzen(z, e.id, f.id, a))}
+                data-testid={`aufgabe-${a}`}
+              >
+                {AUFGABE_TEXT[a]}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {fehler.value && <div class="klein fehler">{fehler.value}</div>}
+    </li>
+  );
+}
+
+export function EinsatzPanel() {
+  const liste = einsaetze.value;
+  const t = spielzeit.value;
+  const z = simulation()?.z;
+  if (!liste.length || !z) return <p class="leer">Kein laufender Einsatz.</p>;
+  return (
+    <div data-testid="einsatz-panel">
+      {liste.map((e) => {
+        const sw = STICHWORT_BY_ID.get(e.ereignis.stichwort)!;
+        const L = e.lage;
+        const fz = e.fahrzeuge.map((id) => fahrzeuge.value.find((f) => f.id === id)).filter((f): f is FahrzeugZustand => !!f);
+        const st = stationById.value.get(e.ereignis.gebietId);
+        return (
+          <section key={e.id} class="einsatz">
+            <div class="einsatz-kopf">
+              <div>
+                <div class="einsatz-titel">
+                  {sw.name} · AS {ROEMISCH[e.ereignis.alarmstufe]}
+                </div>
+                <div class="muted klein">
+                  {st?.gemeinde} · seit {fmtMin(t - e.start)} · {e.zustaendig ? 'Einsatzleitung: eigene FF' : 'Unterstützung'}
+                </div>
+              </div>
+              <span class={`phase ph-${e.phase}`}>{{ anfahrt: 'Anfahrt', erkundung: 'Erkundung', massnahmen: 'Maßnahmen', abschluss: 'Unter Kontrolle', beendet: 'Beendet' }[e.phase]}</span>
+            </div>
+            {e.bekannt.lage && (
+              <div class="lagebild" data-testid="lagebild">
+                {L.art === 'brand' && (
+                  <Balken
+                    wert={L.brandGeloescht ? L.nachloeschenFortschritt : L.brandM2}
+                    max={L.brandGeloescht ? Math.max(1, L.nachloeschenPmin) : Math.max(1, L.brandMaxM2)}
+                    label={L.brandGeloescht ? 'Brand aus – Nachlöschen' : `Brandfläche ≈ ${Math.round(L.brandM2)} m²`}
+                    rot={!L.brandGeloescht}
+                  />
+                )}
+                {L.personenGefaehrdet > 0 && (
+                  <Balken wert={L.personenGerettet + L.personenVerletzt} max={L.personenGefaehrdet} label={`Personen gerettet ${L.personenGerettet + L.personenVerletzt}/${L.personenGefaehrdet}`} />
+                )}
+                {L.eingeklemmt > 0 && <Balken wert={L.befreiungFortschritt} max={L.befreiungPmin} label={`Befreiung (${L.eingeklemmt} eingeklemmt)`} />}
+                {L.technikPmin > 0 && <Balken wert={L.technikFortschritt} max={L.technikPmin} label="Technische Arbeiten" />}
+                {L.art === 'pumpen' && <Balken wert={Math.max(0, L.wasserM3)} max={Math.max(1, L.wasserM3 + 0.001)} label={`Wasser ≈ ${Math.round(L.wasserM3)} m³`} rot />}
+                <div class="klein muted">
+                  {L.art === 'brand' && (L.wasserversorgungAb ? 'Wasserversorgung: hergestellt' : `Wasserversorgung: offen (${L.hydrant ? 'Hydrant' : 'offene Entnahmestelle'})`)}
+                  {L.absicherungNoetig && ` · Absicherung: ${L.abgesichert ? 'ja' : 'offen'}`}
+                </div>
+              </div>
+            )}
+            <ul class="liste">
+              {fz.map((f) => (
+                <FahrzeugKarte key={f.id} f={f} e={e} t={t} />
+              ))}
+            </ul>
+            {e.phase !== 'beendet' && (
+              <div class="aktionen">
+                {fehlendeFaehigkeiten(e, fz.filter((f) => ['vorOrt', 'anfahrt', 'ausrueckend'].includes(f.status))).map((x) => (
+                  <button
+                    key={x}
+                    class="btn primaer"
+                    onClick={async () => {
+                      const err = await nachalarmieren(z, e.id, x);
+                      zeigeHinweis(err ?? `Fahrzeug mit ${FAEHIGKEIT_TEXT[x] ?? x} nachalarmiert.`);
+                    }}
+                    data-testid={`nachalarm-${x}`}
+                  >
+                    Nachalarmieren: {FAEHIGKEIT_TEXT[x] ?? x}
+                  </button>
+                ))}
+                <button
+                  class="btn"
+                  onClick={async () => zeigeHinweis((await nachalarmieren(z, e.id)) ?? 'Nachbarfeuerwehr nachalarmiert.')}
+                  data-testid="nachalarm"
+                >
+                  Weitere FF nachalarmieren
+                </button>
+                {e.bekannt.lage && (
+                  <button class="btn" onClick={() => vorschlagUebernehmen(z, e.id)} data-testid="vorschlag">
+                    Vorschlag übernehmen
+                  </button>
+                )}
+                <button
+                  class={`btn ${e.phase === 'abschluss' ? 'primaer' : ''}`}
+                  onClick={() => {
+                    if (e.phase !== 'abschluss' && !confirm('Es sind noch Aufgaben offen. Einsatz trotzdem beenden?')) return;
+                    einsatzBeenden(z, e.id);
+                  }}
+                  data-testid="beenden"
+                >
+                  Einsatz beenden
+                </button>
+              </div>
+            )}
+            <h2 class="untertitel">Lagemeldungen</h2>
+            <ul class="meldungen" data-testid="meldungen">
+              {[...e.meldungen].reverse().slice(0, 30).map((m, i) => (
+                <li key={i} class={m.wichtig ? 'wichtig' : ''}>
+                  <span class="muted">{fmtSpielzeit(m.t, false)}</span> {m.text}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Hinweis-Leiste bei neuer Lageinformation (Auto-Pause) */
+export function LageBanner() {
+  if (!lageHinweis.value || rate.value !== 0) return null;
+  return (
+    <div class="lage-banner" role="status" data-testid="lage-banner">
+      <span>⏸ {lageHinweis.value}</span>
+      <button class="btn klein-btn" onClick={() => { lageHinweis.value = null; rate.value = 1; }} data-testid="weiter">
+        Weiter
+      </button>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ Fahrzeuge-Reiter */
+
+export function FahrzeugListe() {
+  const id = heimId.value;
+  const fp = id ? fuhrpark.value[id] : undefined;
+  const t = spielzeit.value;
+  const eigene = fahrzeuge.value.filter((f) => f.eigen);
+  if (!fp) return <p class="leer">Kein Fuhrpark für diese Wache.</p>;
+  return (
+    <div data-testid="fahrzeugliste">
+      {fp.quelle === 'generiert' ? (
+        <p class="hinweis-box klein">
+          <b>Fuhrpark geschätzt</b> – {fp.hinweis}. Echte Fahrzeuge können in <code>data/fleets.json</code> eingetragen werden.
+        </p>
+      ) : (
+        <p class="klein muted">Echter Fuhrpark: {fp.hinweis}</p>
+      )}
+      <ul class="liste">
+        {eigene.map((f) => {
+          const ty = TYP_BY_ID.get(f.typ)!;
+          return (
+            <li key={f.id} class="fz-karte">
+              <div class="fz-kopf">
+                <span class="fz-name">{f.name}</span>
+                <span class={`fz-status st-${f.status}`}>
+                  {STATUS_TEXT[f.status]}
+                  {f.status === 'wiederherstellung' && f.bereitAb ? ` · noch ${fmtMin(f.bereitAb - t)}` : ''}
+                </span>
+              </div>
+              <div class="muted klein">
+                {ty.name} · Besatzung 1:{ty.besatzung - 1}
+                {ty.wasserL > 0 && ` · Tank ${Math.round(f.wasserL)}/${ty.wasserL} l`}
+                {ty.pumpeLmin > 0 && ` · Pumpe ${ty.pumpeLmin} l/min`}
+                {ty.atemschutzGeraete > 0 && ` · Atemschutz ${f.atemschutzVoll}/${ty.atemschutzGeraete}`} · Zustand {Math.round(f.zustand)} %
+              </div>
+              <div class="klein faehigkeiten">{ty.faehigkeiten.join(' · ')}</div>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="muted klein">Typdaten: Oö. LFV-RL FA 50 und APV 2026; Besatzung, Pumpenleistung und Atemschutzgeräte teils geschätzt (siehe docs/fuhrpark-bericht.md).</p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ Berichte */
+
+export function BerichtListe() {
+  const z = simulation()?.z;
+  const b = z?.berichte ?? [];
+  if (!b.length) return null;
+  return (
+    <div data-testid="berichte">
+      <h2 class="untertitel">Einsatzberichte</h2>
+      <ul class="liste">
+        {b.slice(0, 20).map((r) => (
+          <li key={r.id} class="bericht">
+            <div class="fz-kopf">
+              <span class="fz-name">{STICHWORT_BY_ID.get(r.stichwort)?.name ?? r.stichwort}</span>
+              <span class={`note n${r.note}`}>Note {r.note}</span>
+            </div>
+            <div class="muted klein">
+              {fmtSpielzeit(r.alarm)} · {r.ort} · Eintreffen {r.eintreffenMin !== undefined ? `${Math.round(r.eintreffenMin)} min` : '–'} · Dauer {Math.round(r.dauerMin)} min
+              {r.schadenProzent > 0 ? ` · Schaden ${r.schadenProzent} %` : ''}
+              {r.personenGerettet + r.personenVerletzt > 0 ? ` · Personen gerettet ${r.personenGerettet + r.personenVerletzt}` : ''} · {r.fahrzeuge} Fzg., {r.personalStunden} Personalstunden
+            </div>
+            {r.anmerkungen.length > 0 && <div class="klein">{r.anmerkungen.join(' ')}</div>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

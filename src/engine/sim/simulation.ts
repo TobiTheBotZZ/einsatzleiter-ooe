@@ -1,6 +1,8 @@
 // Spielsimulation für die eigene Feuerwehr: Spielzeit, Zeitraffer, Nachsimulation, nächster Alarm.
 // Reine Logik (kein DOM). Ereignisse sind deterministisch (Seed), daher ist Vorspulen ein Scan.
 import { Generator, type Ereignis } from '../incidents/generator';
+import type { Einsatz, Einsatzbericht, FahrzeugZustand } from '../operation/einsatz';
+import type { Route } from '../routing/route';
 import type { EinsatzModell, Gebiet } from '../incidents/model';
 import { STUNDE_MS } from '../time/calendar';
 import type { WetterModus, WetterQuelle } from '../weather/source';
@@ -23,6 +25,23 @@ export interface SimZustand {
   alarme: Ereignis[];
   /** IDs quittierter Alarme */
   quittiert: string[];
+  /** Fahrzeugzustände: eigene + an Einsätzen beteiligte Fahrzeuge anderer FF (M3) */
+  fahrzeuge: Record<string, FahrzeugZustand>;
+  /** laufende bzw. noch nicht abgeschlossene Einsätze (Fahrzeuge in Rückfahrt/Wiederherstellung) */
+  einsaetze: Einsatz[];
+  /** Anfahrtsrouten je Fahrzeug (für Karte und Positionen) */
+  routen: Record<string, Route>;
+  /** Einsatzberichte (neueste zuerst) */
+  berichte: (Einsatzbericht & { id: string; ort: string })[];
+}
+
+/** Ältere Spielstände (M2) um M3-Felder ergänzen */
+export function migriere(z: SimZustand): SimZustand {
+  z.fahrzeuge ??= {};
+  z.einsaetze ??= [];
+  z.routen ??= {};
+  z.berichte ??= [];
+  return z;
 }
 
 export interface Schritt {
@@ -123,5 +142,9 @@ export function neuerZustand(heimId: string, seed: number, start: number, wetter
     echtzeitAnker: Date.now(),
     alarme: [],
     quittiert: [],
+    fahrzeuge: {},
+    einsaetze: [],
+    routen: {},
+    berichte: [],
   };
 }
