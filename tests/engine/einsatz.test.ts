@@ -101,7 +101,7 @@ describe('Verkehrsunfall mit eingeklemmter Person', () => {
     expect(setzeAufgabe(einsatz, fz.get('f0')!, 'menschenrettung', einsatz.letzterSchritt)).toBe('kein hydraulisches Rettungsgerät');
     expect(setzeAufgabe(einsatz, fz.get('f0')!, 'absicherung', einsatz.letzterSchritt)).toBeNull();
     expect(setzeAufgabe(einsatz, fz.get('f1')!, 'menschenrettung', einsatz.letzterSchritt)).toBeNull();
-    schritt(einsatz, fz, T0 + 15 * MIN + (einsatz.lage.befreiungPmin / 9 + 2) * MIN);
+    schritt(einsatz, fz, T0 + 15 * MIN + (einsatz.lage.befreiungPmin / WERTE.rettungsTrupp + 2) * MIN);
     expect(einsatz.lage.personenGerettet).toBe(1);
     expect(einsatz.lage.abgesichert).toBe(true);
   });
@@ -148,5 +148,23 @@ describe('Aufgabenplanung und Nachalarmierung', () => {
     const { einsatz, fz } = setup(e, ['TLF2000']);
     schritt(einsatz, fz, T0 + 25 * MIN);
     expect(fehlendeFaehigkeiten(einsatz, [...fz.values()])).toEqual(['seilwinde']);
+  });
+});
+
+describe('Regression: erneute Zuweisung derselben Aufgabe', () => {
+  it('setzt den Fortschritt (Rettung, Wasserversorgung) nicht zurück', () => {
+    const e = finde('B-WOHNHAUS', (l) => l.personenGefaehrdet >= 1 && l.hydrant);
+    const { einsatz, fz } = setup(e, ['TLF2000', 'KLF']);
+    schritt(einsatz, fz, T0 + 15 * MIN);
+    const [a, b] = [fz.get('f0')!, fz.get('f1')!];
+    setzeAufgabe(einsatz, a, 'menschenrettung', einsatz.letzterSchritt);
+    setzeAufgabe(einsatz, b, 'wasserversorgung', einsatz.letzterSchritt);
+    for (let k = 1; k <= 6; k++) {
+      schritt(einsatz, fz, T0 + (15 + 3 * k) * MIN);
+      setzeAufgabe(einsatz, a, 'menschenrettung', einsatz.letzterSchritt); // Spieler tippt erneut
+      setzeAufgabe(einsatz, b, 'wasserversorgung', einsatz.letzterSchritt);
+    }
+    expect(einsatz.lage.personenGerettet + einsatz.lage.personenVerletzt).toBeGreaterThanOrEqual(1);
+    expect(einsatz.lage.wasserversorgungAb).toBeDefined();
   });
 });

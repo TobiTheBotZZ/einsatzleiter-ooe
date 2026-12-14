@@ -130,6 +130,7 @@ function debugKarteAktualisieren(map: MLMap) {
 
 /** Fahrzeuge und Routen der laufenden Einsätze (Positionen zur Spielzeit) */
 let letzteFzAktualisierung = 0;
+let letzteAnzahlFz = -1;
 function fahrzeugeAktualisieren(map: MLMap, erzwingen = false) {
   const jetzt = performance.now();
   if (!erzwingen && jetzt - letzteFzAktualisierung < 250) return;
@@ -140,12 +141,27 @@ function fahrzeugeAktualisieren(map: MLMap, erzwingen = false) {
   if (!z || !fzSrc || !rtSrc) return;
   const t = z.spielzeit;
   const unterwegs = Object.values(z.fahrzeuge).filter((f) => f.status !== 'bereit' && f.einsatzId);
+  // Nichts unterwegs und Karte schon leer → kein setData (sonst lädt MapLibre die Quellen ständig neu)
+  if (unterwegs.length === 0 && letzteAnzahlFz === 0 && !erzwingen) return;
+  letzteAnzahlFz = unterwegs.length;
+  // Fahrzeuge am selben Ort (≈10 m) zu einem Punkt zusammenfassen, sonst überlagern sich die Beschriftungen
+  const gruppen = new Map<string, { p: [number, number]; namen: string[]; eigen: boolean }>();
+  for (const f of unterwegs) {
+    const p = fahrzeugPosition(z, f, t);
+    if (!p) continue;
+    const key = `${p[0].toFixed(4)},${p[1].toFixed(4)}`;
+    const g = gruppen.get(key) ?? { p: [p[0], p[1]], namen: [], eigen: false };
+    g.namen.push(f.name.replace(/ .*$/, ''));
+    g.eigen ||= f.eigen;
+    gruppen.set(key, g);
+  }
   fzSrc.setData({
     type: 'FeatureCollection',
-    features: unterwegs.flatMap((f) => {
-      const p = fahrzeugPosition(z, f, t);
-      return p ? [{ type: 'Feature' as const, properties: { name: f.name.replace(/ .*$/, ''), eigen: f.eigen ? 1 : 0, status: f.status }, geometry: { type: 'Point' as const, coordinates: p } }] : [];
-    }),
+    features: [...gruppen.values()].map((g) => ({
+      type: 'Feature' as const,
+      properties: { name: g.namen.length <= 2 ? g.namen.join(' · ') : `${g.namen[0]} +${g.namen.length - 1}`, eigen: g.eigen ? 1 : 0 },
+      geometry: { type: 'Point' as const, coordinates: g.p },
+    })),
   });
   rtSrc.setData({
     type: 'FeatureCollection',

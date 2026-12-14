@@ -15,14 +15,18 @@ export const MIN = 60_000;
 export const WERTE = {
   /** BMA: Anteil ohne Brand – BF Linz 2022–2024: (Täuschungs- + Fehlalarme) / Melderalarme ≈ 82 % (Quelle) */
   bmaOhneBrand: 0.82,
-  /** Löschwasserbedarf je m² Brandfläche und Minute bis zur Kontrolle (l/(min·m²)) – geschätzt */
-  loeschLiterProM2: 6,
+  /** Effektive Wassermenge je gelöschtem m² Brandfläche inkl. Verluste (l/m²) – geschätzt */
+  loeschLiterProM2: 60,
+  /** Personen je Fahrzeug, die gleichzeitig an einer technischen Aufgabe arbeiten (ein Trupp) – geschätzt */
+  truppGroesse: 3,
+  /** Personen je Fahrzeug bei der technischen Menschenrettung (Rettungssatz) – geschätzt */
+  rettungsTrupp: 4,
   /** Wasserabgabe je Angriffstrupp (C-Rohr) l/min – geschätzt */
   rohrLmin: 200,
   /** Einsatzzeit eines Atemschutztrupps (min) bis Flaschenwechsel – geschätzt */
   atemschutzMin: 25,
   /** Rettung einer Person aus verrauchtem Gebäude (min je Trupp) – geschätzt */
-  rettungMinProPerson: 6,
+  rettungMinProPerson: 5,
   /** Aufbau Wasserversorgung (min) bei Hydrant bzw. offener Wasserentnahmestelle – geschätzt */
   wasserversorgungHydrantMin: 6,
   wasserversorgungOffenMin: 14,
@@ -127,6 +131,10 @@ export interface LageWahr {
   wasserVerbrauchtL: number;
   /** zuletzt gemeldete Brandfläche (für Ausbreitungsmeldungen) */
   gemeldetM2: number;
+  /** Änderung der Brandfläche in der letzten Minute (m²/min; > 0 = Brand wächst) */
+  brandTrend: number;
+  /** Schaden, der nach dem Eintreffen entstanden ist (Bewertungsgrundlage) */
+  schadenNachEintreffen: number;
 }
 
 export interface Lagemeldung {
@@ -166,7 +174,7 @@ export function erzeugeLage(e: Ereignis): LageWahr {
     bmaTaeuschung: false, personenGefaehrdet: 0, personenGerettet: 0, personenKritischMin: 60, personenVerletzt: 0,
     eingeklemmt: 0, befreiungPmin: 0, befreiungFortschritt: 0, technikPmin: 0, technikFortschritt: 0, technikBenoetigt: [],
     wasserM3: 0, absicherungNoetig: false, abgesichert: false, absicherungVersaeumt: false, hydrant: r(e, 1) < 0.7,
-    schaden: 0, wasserVerbrauchtL: 0, gemeldetM2: 0,
+    schaden: 0, wasserVerbrauchtL: 0, gemeldetM2: 0, brandTrend: 0, schadenNachEintreffen: 0,
   };
   const brand = (m2: number, max: number, rate: number, nachPmin: number) => {
     L.art = 'brand';
@@ -179,7 +187,7 @@ export function erzeugeLage(e: Ereignis): LageWahr {
     case 'B-BMA':
       L.art = 'bma';
       L.bmaTaeuschung = r(e, 2) < WERTE.bmaOhneBrand;
-      if (!L.bmaTaeuschung) brand(zw(r(e, 3), 1, 4), 40, 0.06, 20);
+      if (!L.bmaTaeuschung) brand(zw(r(e, 3), 1, 4), 40, 0.06, 40);
       L.technikPmin = 10; // Anlage zurückstellen, Kontrolle
       if (!L.bmaTaeuschung) L.art = 'brand';
       break;
@@ -187,37 +195,39 @@ export function erzeugeLage(e: Ereignis): LageWahr {
       brand(0, 0, 0, 0);
       L.art = 'technisch';
       L.technikPmin = zw(r(e, 2), 40, 90); // Kontrolle, Rauchfangkehrer, Nachkontrolle
-      if (r(e, 3) < 0.12) brand(zw(r(e, 4), 3, 10), 120, 0.07, 60); // Übergriff auf Dachstuhl (geschätzt 12 %)
+      if (r(e, 3) < 0.12) brand(zw(r(e, 4), 3, 10), 120, 0.07, 180); // Übergriff auf Dachstuhl (geschätzt 12 %)
       break;
     case 'B-KUECHE':
       if (r(e, 2) < 0.2) { L.art = 'technisch'; L.technikPmin = 20; } // bereits gelöscht, Belüften (geschätzt 20 %)
-      else brand(zw(r(e, 3), 2, 8), 60, 0.09, 25);
+      else brand(zw(r(e, 3), 2, 8), 60, 0.09, 60);
       if (r(e, 4) < 0.15) L.personenGefaehrdet = 1;
-      L.personenKritischMin = zw(r(e, 5), 20, 35);
+      L.personenKritischMin = zw(r(e, 5), 25, 40);
       break;
     case 'B-WOHNHAUS':
-      if (r(e, 2) < 0.25) brand(zw(r(e, 3), 3, 10), 80, 0.08, 30); // stellt sich als kleiner heraus
-      else brand(zw(r(e, 3), 15, 45), zw(r(e, 4), 150, 260), 0.07, 90);
+      if (r(e, 2) < 0.25) brand(zw(r(e, 3), 3, 10), 80, 0.08, 90); // stellt sich als kleiner heraus
+      else brand(zw(r(e, 3), 15, 45), zw(r(e, 4), 150, 260), 0.07, 720);
       L.personenGefaehrdet = r(e, 5) < 0.3 ? 1 + Math.floor(r(e, 6) * 2) : 0;
-      L.personenKritischMin = zw(r(e, 7), 18, 30);
+      L.personenKritischMin = zw(r(e, 7), 24, 40);
       break;
     case 'B-LANDW':
-      brand(zw(r(e, 2), 30, 80), zw(r(e, 3), 300, 600), 0.06, 180);
+      brand(zw(r(e, 2), 30, 80), zw(r(e, 3), 300, 600), 0.06, 1500);
       L.hydrant = r(e, 1) < 0.35;
       if (r(e, 4) < 0.3) { L.technikPmin = 60; L.technikBenoetigt = []; } // Tiere aus dem Stall
       break;
     case 'B-GEWERBE':
-      brand(zw(r(e, 2), 10, 40), zw(r(e, 3), 150, 400), 0.06, 90);
+      brand(zw(r(e, 2), 10, 40), zw(r(e, 3), 150, 400), 0.06, 900);
       break;
     case 'B-FAHRZEUG':
-      brand(zw(r(e, 2), 4, 10), 15, 0.12, 15);
+      brand(zw(r(e, 2), 4, 10), 15, 0.12, 30);
       L.absicherungNoetig = true;
       break;
     case 'B-KLEIN':
-      brand(zw(r(e, 2), 1, 5), 20, 0.08, 10);
+      brand(zw(r(e, 2), 1, 5), 20, 0.08, 20);
       break;
     case 'B-FLUR':
-      brand(zw(r(e, 2), 50, 300), zw(r(e, 3), 800, 3000), 0.05, 60);
+      // meist kleine Flurbrände (Böschung, Wiese), ca. 15 % größere Ausdehnung – geschätzt
+      if (r(e, 4) < 0.15) brand(zw(r(e, 2), 300, 800), zw(r(e, 3), 1500, 4000), 0.05, 360);
+      else brand(zw(r(e, 2), 20, 150), zw(r(e, 3), 300, 900), 0.05, 120);
       L.hydrant = false;
       break;
     case 'T-VU-P':
@@ -339,6 +349,8 @@ export function aufgabeMoeglich(f: FahrzeugZustand, a: AufgabeTyp, e: Einsatz): 
 
 export function setzeAufgabe(e: Einsatz, f: FahrzeugZustand, a: AufgabeTyp, t: number): string | null {
   if (f.status !== 'vorOrt') return 'Fahrzeug nicht am Einsatzort';
+  // Gleiche Aufgabe erneut zuweisen ändert nichts – sonst begänne Rettung/Wasserversorgung von vorn.
+  if (f.aufgabe === a) return null;
   const grund = aufgabeMoeglich(f, a, e);
   if (grund) return grund;
   f.aufgabe = a;
@@ -539,20 +551,24 @@ export function schritt(e: Einsatz, fz: Map<string, FahrzeugZustand>, bis: numbe
       }
     }
     if (L.art === 'brand' && !L.brandGeloescht) {
+      const vorher = L.brandM2;
+      const schadenVorher = L.schaden;
       wachse(L, 1);
+      L.schadenNachEintreffen += L.schaden - schadenVorher;
       L.brandM2 = Math.max(0, L.brandM2 - loesch / WERTE.loeschLiterProM2);
+      L.brandTrend = L.brandM2 - vorher;
       if (L.brandM2 < 0.5) {
         L.brandM2 = 0;
         L.brandGeloescht = true;
         melde(t, 'Brand aus. Nachlöscharbeiten und Kontrolle (Wärmebildkamera).', true);
       } else if (e.bekannt.lage && L.brandM2 > Math.max(10, L.gemeldetM2 * 1.5)) {
         L.gemeldetM2 = L.brandM2;
-        melde(t, `Brand breitet sich aus: ca. ${Math.round(L.brandM2)} m².`, true);
+        melde(t, `Brand breitet sich aus: ca. ${Math.round(L.brandM2)} m². Löschkräfte reichen nicht – weitere Rohre/Nachalarmierung prüfen.`, true);
       }
     }
     // Menschenrettung
     if (L.eingeklemmt > 0 && L.befreiungFortschritt < L.befreiungPmin) {
-      for (const f of mit('menschenrettung')) L.befreiungFortschritt += f.besatzung;
+      for (const f of mit('menschenrettung')) L.befreiungFortschritt += Math.min(f.besatzung, WERTE.rettungsTrupp);
       if (L.befreiungFortschritt >= L.befreiungPmin) {
         L.personenGerettet += L.eingeklemmt;
         melde(t, `Person${L.eingeklemmt > 1 ? 'en' : ''} befreit und an den Rettungsdienst übergeben.`, true);
@@ -572,9 +588,11 @@ export function schritt(e: Einsatz, fz: Map<string, FahrzeugZustand>, bis: numbe
     }
     // Technik / Nachlöschen
     const technik = mit('technisch');
-    if (L.brandGeloescht && L.nachloeschenFortschritt < L.nachloeschenPmin) for (const f of [...technik, ...mit('aussenangriff')]) L.nachloeschenFortschritt += f.besatzung;
+    const trupp = (f: FahrzeugZustand) => Math.min(f.besatzung, WERTE.truppGroesse);
+    if (L.brandGeloescht && L.nachloeschenFortschritt < L.nachloeschenPmin)
+      for (const f of [...technik, ...mit('aussenangriff'), ...mit('innenangriff')]) L.nachloeschenFortschritt += trupp(f);
     else if (L.technikFortschritt < L.technikPmin) {
-      for (const f of technik) L.technikFortschritt += f.besatzung;
+      for (const f of technik) L.technikFortschritt += trupp(f);
       if (L.technikFortschritt >= L.technikPmin) melde(t, 'Technische Arbeiten abgeschlossen.');
     }
     // Auspumpen
@@ -675,8 +693,14 @@ export function bericht(e: Einsatz, fz: Map<string, FahrzeugZustand>): Einsatzbe
   if (eintreffen !== undefined) {
     if (eintreffen > 15) { punkte += 1; anm.push(`Eintreffen nach ${Math.round(eintreffen)} min (Ziel ≤ 15 min, geschätzt).`); }
   } else { punkte += 3; anm.push('Kein Fahrzeug eingetroffen.'); }
-  if (schaden > 50) { punkte += 1.5; anm.push('Hoher Sachschaden.'); }
-  else if (schaden > 25) { punkte += 0.5; }
+  // Bewertet wird nur Schaden, der nach dem Eintreffen entstand (vorher hatte die Feuerwehr keinen Einfluss)
+  const schadenNach = L.art === 'brand' || L.brandMaxM2 > 0 ? Math.min(100, (L.schadenNachEintreffen / dauerBrand) * 100) : 0;
+  if (schadenNach > 40) { punkte += 1.5; anm.push('Brand nach Eintreffen nicht rasch genug unter Kontrolle (hoher Folgeschaden).'); }
+  else if (schadenNach > 20) { punkte += 0.5; anm.push('Brand hat sich nach Eintreffen weiter ausgebreitet.'); }
+  if (dauerMin > 0 && eintreffen !== undefined && (e.unterKontrolle ?? ende) - (e.erstesEintreffen ?? e.start) > 4 * 60 * MIN) {
+    punkte += 0.5;
+    anm.push('Sehr lange Einsatzdauer.');
+  }
   if (L.personenVerletzt > 0) { punkte += 1.5; anm.push('Personenrettung zu spät.'); }
   if (L.absicherungVersaeumt) { punkte += 0.5; anm.push('Einsatzstelle zu spät abgesichert.'); }
   if (!erledigt(L)) { punkte += 1.5; anm.push('Einsatz vor Abschluss aller Aufgaben beendet.'); }

@@ -40,6 +40,12 @@ function fuehre(stichwort: string, i: number) {
       fz.set(f.id, f);
       ausruecken(e, f, t, 0, 15 * 60);
     }
+    // wächst der Brand trotz Angriff weiter → weiteres TLF nachalarmieren (höchstens 4)
+    if (e.lage.art === 'brand' && !e.lage.brandGeloescht && e.lage.brandTrend > 0 && t - (e.erstesEintreffen ?? t) > 15 * MIN && n < 4) {
+      const f = neuesFahrzeug(`n${n++}`, 'TLF2000', 'TLF2000', 'h', false);
+      fz.set(f.id, f);
+      ausruecken(e, f, t, 0, 900);
+    }
     const vorOrt = [...fz.values()].filter((f) => f.status === 'vorOrt');
     for (const [id, a] of planeAufgaben(e, vorOrt)) setzeAufgabe(e, fz.get(id)!, a, e.letzterSchritt);
   }
