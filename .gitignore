@@ -5,3 +5,4 @@ data/raw/*
 !data/raw/README.md
 docs/screenshots/*.tmp.png
 *.log
+docs/*.bundle
