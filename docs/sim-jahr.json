@@ -1,0 +1,3345 @@
+[
+ {
+  "label": "hist-2015",
+  "jahr": 2015,
+  "ereignisse": 41013,
+  "einsaetze": 48374,
+  "katEinsaetze": {
+   "technisch": 22509,
+   "brand": 6242,
+   "schadstoff": 3419,
+   "vu": 2827,
+   "bma": 6845,
+   "ueberflutung": 1339,
+   "sturm": 5193
+  },
+  "katEreignisse": {
+   "technisch": 22285,
+   "brand": 3880,
+   "schadstoff": 3074,
+   "vu": 2189,
+   "bma": 3410,
+   "ueberflutung": 1225,
+   "sturm": 4950
+  },
+  "bezirk": {
+   "Urfahr-Umgebung": [
+    676,
+    2069
+   ],
+   "Stadt Linz": [
+    1743,
+    2780
+   ],
+   "Kirchdorf": [
+    493,
+    1899
+   ],
+   "Perg": [
+    614,
+    1721
+   ],
+   "Vöcklabruck": [
+    1326,
+    3325
+   ],
+   "Linz-Land": [
+    1345,
+    2809
+   ],
+   "Stadt Steyr": [
+    311,
+    524
+   ],
+   "Schärding": [
+    499,
+    1864
+   ],
+   "Freistadt": [
+    603,
+    1992
+   ],
+   "Eferding": [
+    228,
+    775
+   ],
+   "Rohrbach": [
+    469,
+    1729
+   ],
+   "Grieskirchen": [
+    523,
+    1784
+   ],
+   "Stadt Wels": [
+    530,
+    868
+   ],
+   "Braunau": [
+    977,
+    3072
+   ],
+   "Gmunden": [
+    1034,
+    2416
+   ],
+   "Steyr-Land": [
+    429,
+    1741
+   ],
+   "Ried": [
+    599,
+    2153
+   ],
+   "Wels-Land": [
+    688,
+    1766
+   ]
+  },
+  "monat": {
+   "brand": [
+    1036,
+    956,
+    1112,
+    1030,
+    995,
+    1130,
+    1382,
+    1197,
+    1063,
+    1053,
+    1001,
+    1132
+   ],
+   "technisch": [
+    4124,
+    1933,
+    3286,
+    2610,
+    2512,
+    3359,
+    3280,
+    3225,
+    3268,
+    2376,
+    2859,
+    2455
+   ]
+  },
+  "vuStunde": [
+   34,
+   17,
+   14,
+   11,
+   14,
+   15,
+   44,
+   83,
+   60,
+   103,
+   133,
+   140,
+   144,
+   159,
+   175,
+   185,
+   203,
+   182,
+   147,
+   117,
+   74,
+   59,
+   52,
+   24
+  ],
+  "maxProStunde": 462,
+  "maxGleichzeitigRegion": 461,
+  "fenster": {},
+  "ffMedian": 46
+ },
+ {
+  "label": "hist-2016",
+  "jahr": 2016,
+  "ereignisse": 42054,
+  "einsaetze": 49380,
+  "katEinsaetze": {
+   "technisch": 22034,
+   "brand": 6001,
+   "schadstoff": 3401,
+   "bma": 6496,
+   "vu": 2820,
+   "ueberflutung": 4594,
+   "sturm": 4034
+  },
+  "katEreignisse": {
+   "technisch": 21802,
+   "brand": 3669,
+   "schadstoff": 3047,
+   "bma": 3258,
+   "vu": 2211,
+   "ueberflutung": 4226,
+   "sturm": 3841
+  },
+  "bezirk": {
+   "Rohrbach": [
+    457,
+    1600
+   ],
+   "Stadt Linz": [
+    1832,
+    3042
+   ],
+   "Freistadt": [
+    606,
+    1984
+   ],
+   "Kirchdorf": [
+    483,
+    2090
+   ],
+   "Braunau": [
+    1016,
+    3006
+   ],
+   "Grieskirchen": [
+    445,
+    1932
+   ],
+   "Wels-Land": [
+    578,
+    1664
+   ],
+   "Gmunden": [
+    973,
+    3080
+   ],
+   "Urfahr-Umgebung": [
+    605,
+    1931
+   ],
+   "Vöcklabruck": [
+    1196,
+    3670
+   ],
+   "Stadt Wels": [
+    466,
+    886
+   ],
+   "Eferding": [
+    209,
+    798
+   ],
+   "Schärding": [
+    408,
+    1776
+   ],
+   "Perg": [
+    643,
+    1697
+   ],
+   "Linz-Land": [
+    1227,
+    3223
+   ],
+   "Ried": [
+    667,
+    2094
+   ],
+   "Stadt Steyr": [
+    271,
+    568
+   ],
+   "Steyr-Land": [
+    415,
+    1842
+   ]
+  },
+  "monat": {
+   "brand": [
+    1019,
+    987,
+    1098,
+    1093,
+    898,
+    1049,
+    1146,
+    1037,
+    1030,
+    974,
+    1049,
+    1117
+   ],
+   "technisch": [
+    2678,
+    2520,
+    2344,
+    2337,
+    4007,
+    4839,
+    5417,
+    3233,
+    2648,
+    2160,
+    2227,
+    2473
+   ]
+  },
+  "vuStunde": [
+   18,
+   22,
+   16,
+   13,
+   12,
+   29,
+   44,
+   82,
+   83,
+   92,
+   111,
+   150,
+   142,
+   170,
+   180,
+   199,
+   215,
+   170,
+   150,
+   109,
+   65,
+   59,
+   43,
+   37
+  ],
+  "maxProStunde": 710,
+  "maxGleichzeitigRegion": 695,
+  "fenster": {},
+  "ffMedian": 47
+ },
+ {
+  "label": "hist-2017",
+  "jahr": 2017,
+  "ereignisse": 41558,
+  "einsaetze": 48909,
+  "katEinsaetze": {
+   "technisch": 22428,
+   "schadstoff": 3442,
+   "bma": 6674,
+   "vu": 2842,
+   "brand": 6336,
+   "sturm": 4618,
+   "ueberflutung": 2569
+  },
+  "katEreignisse": {
+   "technisch": 22220,
+   "schadstoff": 3050,
+   "bma": 3339,
+   "vu": 2238,
+   "brand": 3871,
+   "sturm": 4421,
+   "ueberflutung": 2419
+  },
+  "bezirk": {
+   "Stadt Linz": [
+    1779,
+    2790
+   ],
+   "Ried": [
+    611,
+    1877
+   ],
+   "Linz-Land": [
+    1308,
+    2853
+   ],
+   "Kirchdorf": [
+    554,
+    2013
+   ],
+   "Wels-Land": [
+    622,
+    1975
+   ],
+   "Freistadt": [
+    546,
+    1978
+   ],
+   "Braunau": [
+    1035,
+    3113
+   ],
+   "Gmunden": [
+    992,
+    2574
+   ],
+   "Eferding": [
+    249,
+    835
+   ],
+   "Rohrbach": [
+    556,
+    1526
+   ],
+   "Schärding": [
+    472,
+    1926
+   ],
+   "Perg": [
+    614,
+    1670
+   ],
+   "Vöcklabruck": [
+    1276,
+    3595
+   ],
+   "Stadt Wels": [
+    433,
+    1195
+   ],
+   "Urfahr-Umgebung": [
+    671,
+    1746
+   ],
+   "Steyr-Land": [
+    444,
+    1833
+   ],
+   "Stadt Steyr": [
+    320,
+    587
+   ],
+   "Grieskirchen": [
+    528,
+    1813
+   ]
+  },
+  "monat": {
+   "brand": [
+    1028,
+    984,
+    1146,
+    1038,
+    994,
+    1334,
+    1325,
+    1047,
+    1050,
+    1049,
+    989,
+    1026
+   ],
+   "technisch": [
+    2457,
+    2171,
+    2520,
+    2420,
+    2685,
+    2898,
+    4993,
+    4811,
+    2670,
+    3380,
+    2335,
+    2559
+   ]
+  },
+  "vuStunde": [
+   26,
+   24,
+   14,
+   14,
+   7,
+   30,
+   52,
+   79,
+   66,
+   78,
+   120,
+   149,
+   156,
+   168,
+   181,
+   199,
+   198,
+   189,
+   135,
+   117,
+   82,
+   64,
+   52,
+   38
+  ],
+  "maxProStunde": 570,
+  "maxGleichzeitigRegion": 569,
+  "fenster": {},
+  "ffMedian": 46
+ },
+ {
+  "label": "hist-2018",
+  "jahr": 2018,
+  "ereignisse": 41654,
+  "einsaetze": 49260,
+  "katEinsaetze": {
+   "technisch": 23442,
+   "brand": 7250,
+   "bma": 6786,
+   "schadstoff": 3309,
+   "vu": 2912,
+   "sturm": 3891,
+   "ueberflutung": 1670
+  },
+  "katEreignisse": {
+   "technisch": 23228,
+   "brand": 4582,
+   "bma": 3373,
+   "schadstoff": 2956,
+   "vu": 2244,
+   "sturm": 3711,
+   "ueberflutung": 1560
+  },
+  "bezirk": {
+   "Urfahr-Umgebung": [
+    715,
+    2243
+   ],
+   "Steyr-Land": [
+    494,
+    1688
+   ],
+   "Schärding": [
+    594,
+    1630
+   ],
+   "Kirchdorf": [
+    542,
+    1930
+   ],
+   "Braunau": [
+    1159,
+    2709
+   ],
+   "Vöcklabruck": [
+    1461,
+    3186
+   ],
+   "Gmunden": [
+    1118,
+    2459
+   ],
+   "Freistadt": [
+    600,
+    2780
+   ],
+   "Stadt Wels": [
+    466,
+    867
+   ],
+   "Linz-Land": [
+    1373,
+    2631
+   ],
+   "Grieskirchen": [
+    612,
+    1764
+   ],
+   "Ried": [
+    661,
+    1956
+   ],
+   "Stadt Linz": [
+    1872,
+    2627
+   ],
+   "Perg": [
+    586,
+    2158
+   ],
+   "Wels-Land": [
+    716,
+    1635
+   ],
+   "Eferding": [
+    250,
+    724
+   ],
+   "Rohrbach": [
+    473,
+    1720
+   ],
+   "Stadt Steyr": [
+    344,
+    517
+   ]
+  },
+  "monat": {
+   "brand": [
+    1009,
+    951,
+    1119,
+    1215,
+    1113,
+    1400,
+    1438,
+    1403,
+    1061,
+    1209,
+    1106,
+    1012
+   ],
+   "technisch": [
+    3164,
+    2084,
+    2308,
+    2639,
+    2399,
+    3569,
+    4698,
+    3449,
+    2878,
+    2722,
+    2141,
+    3173
+   ]
+  },
+  "vuStunde": [
+   29,
+   22,
+   15,
+   16,
+   12,
+   29,
+   70,
+   92,
+   70,
+   74,
+   132,
+   143,
+   162,
+   165,
+   166,
+   202,
+   215,
+   189,
+   140,
+   100,
+   61,
+   52,
+   53,
+   35
+  ],
+  "maxProStunde": 256,
+  "maxGleichzeitigRegion": 250,
+  "fenster": {},
+  "ffMedian": 47
+ },
+ {
+  "label": "hist-2019",
+  "jahr": 2019,
+  "ereignisse": 42239,
+  "einsaetze": 49955,
+  "katEinsaetze": {
+   "technisch": 22988,
+   "ueberflutung": 1882,
+   "brand": 7197,
+   "bma": 6743,
+   "schadstoff": 3403,
+   "vu": 2781,
+   "sturm": 4961
+  },
+  "katEreignisse": {
+   "technisch": 22776,
+   "ueberflutung": 1724,
+   "brand": 4496,
+   "bma": 3325,
+   "schadstoff": 3044,
+   "vu": 2164,
+   "sturm": 4710
+  },
+  "bezirk": {
+   "Gmunden": [
+    946,
+    2873
+   ],
+   "Steyr-Land": [
+    566,
+    1797
+   ],
+   "Vöcklabruck": [
+    1380,
+    3421
+   ],
+   "Kirchdorf": [
+    582,
+    2111
+   ],
+   "Stadt Linz": [
+    1902,
+    2615
+   ],
+   "Stadt Wels": [
+    560,
+    888
+   ],
+   "Wels-Land": [
+    665,
+    1612
+   ],
+   "Braunau": [
+    1131,
+    2787
+   ],
+   "Schärding": [
+    569,
+    1687
+   ],
+   "Urfahr-Umgebung": [
+    620,
+    2272
+   ],
+   "Ried": [
+    707,
+    1952
+   ],
+   "Linz-Land": [
+    1389,
+    2566
+   ],
+   "Grieskirchen": [
+    604,
+    1827
+   ],
+   "Perg": [
+    618,
+    2099
+   ],
+   "Rohrbach": [
+    466,
+    2018
+   ],
+   "Freistadt": [
+    583,
+    2223
+   ],
+   "Eferding": [
+    261,
+    749
+   ],
+   "Stadt Steyr": [
+    391,
+    518
+   ]
+  },
+  "monat": {
+   "brand": [
+    1044,
+    950,
+    1180,
+    1269,
+    1142,
+    1275,
+    1505,
+    1220,
+    1209,
+    1113,
+    965,
+    1068
+   ],
+   "technisch": [
+    3536,
+    1919,
+    4343,
+    2376,
+    2562,
+    3235,
+    4608,
+    3848,
+    2887,
+    2365,
+    2109,
+    2227
+   ]
+  },
+  "vuStunde": [
+   36,
+   15,
+   7,
+   12,
+   13,
+   27,
+   44,
+   83,
+   85,
+   84,
+   122,
+   140,
+   162,
+   173,
+   144,
+   195,
+   191,
+   197,
+   134,
+   108,
+   74,
+   44,
+   42,
+   32
+  ],
+  "maxProStunde": 188,
+  "maxGleichzeitigRegion": 186,
+  "fenster": {},
+  "ffMedian": 48
+ },
+ {
+  "label": "hist-2020",
+  "jahr": 2020,
+  "ereignisse": 41140,
+  "einsaetze": 48880,
+  "katEinsaetze": {
+   "technisch": 22682,
+   "brand": 7249,
+   "bma": 6906,
+   "vu": 2856,
+   "schadstoff": 3372,
+   "ueberflutung": 1266,
+   "sturm": 4549
+  },
+  "katEreignisse": {
+   "technisch": 22460,
+   "brand": 4526,
+   "bma": 3445,
+   "vu": 2249,
+   "schadstoff": 2978,
+   "ueberflutung": 1141,
+   "sturm": 4341
+  },
+  "bezirk": {
+   "Vöcklabruck": [
+    1375,
+    3233
+   ],
+   "Stadt Wels": [
+    546,
+    952
+   ],
+   "Braunau": [
+    1204,
+    2918
+   ],
+   "Freistadt": [
+    571,
+    2189
+   ],
+   "Wels-Land": [
+    681,
+    1605
+   ],
+   "Perg": [
+    644,
+    1811
+   ],
+   "Linz-Land": [
+    1401,
+    2655
+   ],
+   "Grieskirchen": [
+    695,
+    1828
+   ],
+   "Stadt Linz": [
+    1929,
+    2710
+   ],
+   "Urfahr-Umgebung": [
+    624,
+    1959
+   ],
+   "Schärding": [
+    549,
+    1626
+   ],
+   "Eferding": [
+    229,
+    741
+   ],
+   "Steyr-Land": [
+    544,
+    1806
+   ],
+   "Gmunden": [
+    1080,
+    2506
+   ],
+   "Rohrbach": [
+    449,
+    1814
+   ],
+   "Ried": [
+    704,
+    2015
+   ],
+   "Stadt Steyr": [
+    370,
+    496
+   ],
+   "Kirchdorf": [
+    560,
+    1861
+   ]
+  },
+  "monat": {
+   "brand": [
+    1056,
+    1021,
+    1201,
+    1310,
+    1106,
+    1216,
+    1446,
+    1344,
+    1203,
+    1148,
+    1095,
+    1009
+   ],
+   "technisch": [
+    2359,
+    4609,
+    2351,
+    2428,
+    2817,
+    2965,
+    3473,
+    4027,
+    3058,
+    2195,
+    2186,
+    2257
+   ]
+  },
+  "vuStunde": [
+   30,
+   26,
+   15,
+   9,
+   14,
+   25,
+   37,
+   99,
+   74,
+   105,
+   128,
+   138,
+   127,
+   174,
+   188,
+   170,
+   220,
+   212,
+   162,
+   115,
+   55,
+   56,
+   47,
+   23
+  ],
+  "maxProStunde": 187,
+  "maxGleichzeitigRegion": 182,
+  "fenster": {},
+  "ffMedian": 46
+ },
+ {
+  "label": "hist-2021",
+  "jahr": 2021,
+  "ereignisse": 44416,
+  "einsaetze": 51966,
+  "katEinsaetze": {
+   "technisch": 23086,
+   "schadstoff": 3351,
+   "bma": 6997,
+   "brand": 6044,
+   "vu": 2728,
+   "ueberflutung": 3368,
+   "sturm": 6392
+  },
+  "katEreignisse": {
+   "technisch": 22861,
+   "schadstoff": 2980,
+   "bma": 3508,
+   "brand": 3724,
+   "vu": 2156,
+   "ueberflutung": 3099,
+   "sturm": 6088
+  },
+  "bezirk": {
+   "Ried": [
+    642,
+    2775
+   ],
+   "Linz-Land": [
+    1281,
+    2785
+   ],
+   "Schärding": [
+    552,
+    2054
+   ],
+   "Rohrbach": [
+    501,
+    2061
+   ],
+   "Steyr-Land": [
+    423,
+    1904
+   ],
+   "Braunau": [
+    897,
+    3167
+   ],
+   "Urfahr-Umgebung": [
+    660,
+    2184
+   ],
+   "Wels-Land": [
+    579,
+    1723
+   ],
+   "Grieskirchen": [
+    514,
+    2248
+   ],
+   "Freistadt": [
+    635,
+    2142
+   ],
+   "Vöcklabruck": [
+    1237,
+    3566
+   ],
+   "Kirchdorf": [
+    576,
+    2306
+   ],
+   "Stadt Linz": [
+    1845,
+    2809
+   ],
+   "Gmunden": [
+    1043,
+    2846
+   ],
+   "Perg": [
+    662,
+    1896
+   ],
+   "Stadt Steyr": [
+    313,
+    487
+   ],
+   "Eferding": [
+    206,
+    990
+   ],
+   "Stadt Wels": [
+    475,
+    982
+   ]
+  },
+  "monat": {
+   "brand": [
+    1054,
+    901,
+    1237,
+    1065,
+    1032,
+    1222,
+    1216,
+    993,
+    1034,
+    1105,
+    1134,
+    1048
+   ],
+   "technisch": [
+    2790,
+    1940,
+    2328,
+    2446,
+    2459,
+    4799,
+    8211,
+    3925,
+    2359,
+    2281,
+    2545,
+    2842
+   ]
+  },
+  "vuStunde": [
+   35,
+   20,
+   14,
+   10,
+   6,
+   15,
+   49,
+   93,
+   63,
+   91,
+   98,
+   140,
+   144,
+   187,
+   159,
+   179,
+   215,
+   170,
+   145,
+   106,
+   84,
+   56,
+   41,
+   36
+  ],
+  "maxProStunde": 587,
+  "maxGleichzeitigRegion": 578,
+  "fenster": {},
+  "ffMedian": 50
+ },
+ {
+  "label": "hist-2022",
+  "jahr": 2022,
+  "ereignisse": 44666,
+  "einsaetze": 52211,
+  "katEinsaetze": {
+   "schadstoff": 3523,
+   "bma": 6801,
+   "technisch": 22115,
+   "ueberflutung": 2726,
+   "brand": 5993,
+   "vu": 2868,
+   "sturm": 8185
+  },
+  "katEreignisse": {
+   "schadstoff": 3093,
+   "bma": 3374,
+   "technisch": 21913,
+   "ueberflutung": 2595,
+   "brand": 3663,
+   "vu": 2212,
+   "sturm": 7816
+  },
+  "bezirk": {
+   "Braunau": [
+    1028,
+    3190
+   ],
+   "Rohrbach": [
+    456,
+    2069
+   ],
+   "Eferding": [
+    206,
+    861
+   ],
+   "Gmunden": [
+    1052,
+    2706
+   ],
+   "Steyr-Land": [
+    427,
+    1891
+   ],
+   "Kirchdorf": [
+    534,
+    2221
+   ],
+   "Vöcklabruck": [
+    1175,
+    4302
+   ],
+   "Grieskirchen": [
+    507,
+    2125
+   ],
+   "Urfahr-Umgebung": [
+    677,
+    2214
+   ],
+   "Perg": [
+    568,
+    1968
+   ],
+   "Stadt Wels": [
+    451,
+    1066
+   ],
+   "Linz-Land": [
+    1285,
+    3008
+   ],
+   "Stadt Steyr": [
+    315,
+    542
+   ],
+   "Stadt Linz": [
+    1840,
+    3117
+   ],
+   "Freistadt": [
+    651,
+    2202
+   ],
+   "Wels-Land": [
+    603,
+    2046
+   ],
+   "Schärding": [
+    368,
+    1794
+   ],
+   "Ried": [
+    651,
+    2095
+   ]
+  },
+  "monat": {
+   "brand": [
+    981,
+    937,
+    1259,
+    988,
+    1106,
+    1067,
+    1204,
+    1105,
+    954,
+    1169,
+    1006,
+    1018
+   ],
+   "technisch": [
+    3297,
+    3486,
+    2224,
+    2400,
+    2463,
+    5919,
+    4202,
+    4584,
+    3467,
+    2242,
+    2170,
+    2963
+   ]
+  },
+  "vuStunde": [
+   20,
+   21,
+   10,
+   12,
+   5,
+   33,
+   49,
+   74,
+   63,
+   79,
+   106,
+   138,
+   163,
+   187,
+   178,
+   192,
+   232,
+   210,
+   143,
+   107,
+   70,
+   55,
+   39,
+   26
+  ],
+  "maxProStunde": 803,
+  "maxGleichzeitigRegion": 679,
+  "fenster": {},
+  "ffMedian": 50
+ },
+ {
+  "label": "hist-2023",
+  "jahr": 2023,
+  "ereignisse": 44918,
+  "einsaetze": 52445,
+  "katEinsaetze": {
+   "technisch": 23303,
+   "schadstoff": 3389,
+   "brand": 6238,
+   "bma": 6846,
+   "vu": 2893,
+   "ueberflutung": 3410,
+   "sturm": 6366
+  },
+  "katEreignisse": {
+   "technisch": 23073,
+   "schadstoff": 3069,
+   "brand": 3861,
+   "bma": 3382,
+   "vu": 2279,
+   "ueberflutung": 3171,
+   "sturm": 6083
+  },
+  "bezirk": {
+   "Vöcklabruck": [
+    1169,
+    4001
+   ],
+   "Eferding": [
+    213,
+    943
+   ],
+   "Wels-Land": [
+    642,
+    1903
+   ],
+   "Freistadt": [
+    619,
+    2181
+   ],
+   "Stadt Steyr": [
+    308,
+    646
+   ],
+   "Ried": [
+    684,
+    2450
+   ],
+   "Schärding": [
+    467,
+    2056
+   ],
+   "Stadt Linz": [
+    1826,
+    3075
+   ],
+   "Urfahr-Umgebung": [
+    759,
+    2077
+   ],
+   "Rohrbach": [
+    473,
+    1725
+   ],
+   "Grieskirchen": [
+    493,
+    2081
+   ],
+   "Linz-Land": [
+    1280,
+    2961
+   ],
+   "Gmunden": [
+    978,
+    2727
+   ],
+   "Steyr-Land": [
+    474,
+    2127
+   ],
+   "Kirchdorf": [
+    533,
+    2207
+   ],
+   "Braunau": [
+    1049,
+    3285
+   ],
+   "Perg": [
+    615,
+    1927
+   ],
+   "Stadt Wels": [
+    502,
+    989
+   ]
+  },
+  "monat": {
+   "brand": [
+    1064,
+    1001,
+    1125,
+    1012,
+    946,
+    1222,
+    1411,
+    968,
+    1106,
+    1153,
+    992,
+    1084
+   ],
+   "technisch": [
+    2390,
+    2910,
+    3123,
+    2896,
+    2434,
+    2698,
+    4571,
+    5661,
+    2341,
+    2304,
+    2637,
+    5396
+   ]
+  },
+  "vuStunde": [
+   29,
+   16,
+   11,
+   20,
+   16,
+   22,
+   42,
+   101,
+   73,
+   89,
+   120,
+   142,
+   152,
+   195,
+   179,
+   217,
+   210,
+   196,
+   150,
+   93,
+   73,
+   58,
+   48,
+   27
+  ],
+  "maxProStunde": 523,
+  "maxGleichzeitigRegion": 388,
+  "fenster": {
+   "Juli-Sturm (12.–13.7.2023)": [
+    595,
+    679,
+    378,
+    122
+   ],
+   "Unwetter Ende August (26.–28.8.2023)": [
+    1336,
+    1434,
+    512,
+    523
+   ],
+   "Schneewalze Anfang Dezember (1.–4.12.2023)": [
+    913,
+    1005,
+    449,
+    37
+   ],
+   "Sturm Zoltan (21.–23.12.2023)": [
+    2329,
+    2473,
+    654,
+    109
+   ]
+  },
+  "ffMedian": 50
+ },
+ {
+  "label": "hist-2024",
+  "jahr": 2024,
+  "ereignisse": 46685,
+  "einsaetze": 55147,
+  "katEinsaetze": {
+   "technisch": 21990,
+   "bma": 6942,
+   "schadstoff": 3409,
+   "brand": 6125,
+   "vu": 2954,
+   "sturm": 5171,
+   "ueberflutung": 8556
+  },
+  "katEreignisse": {
+   "technisch": 21767,
+   "bma": 3436,
+   "schadstoff": 3077,
+   "brand": 3763,
+   "vu": 2288,
+   "sturm": 4924,
+   "ueberflutung": 7430
+  },
+  "bezirk": {
+   "Schärding": [
+    440,
+    2002
+   ],
+   "Urfahr-Umgebung": [
+    649,
+    2240
+   ],
+   "Steyr-Land": [
+    516,
+    2429
+   ],
+   "Grieskirchen": [
+    526,
+    2313
+   ],
+   "Ried": [
+    522,
+    2036
+   ],
+   "Eferding": [
+    239,
+    1176
+   ],
+   "Braunau": [
+    965,
+    3099
+   ],
+   "Vöcklabruck": [
+    1269,
+    3971
+   ],
+   "Stadt Wels": [
+    496,
+    1086
+   ],
+   "Freistadt": [
+    587,
+    2403
+   ],
+   "Kirchdorf": [
+    537,
+    2793
+   ],
+   "Stadt Linz": [
+    1840,
+    3236
+   ],
+   "Wels-Land": [
+    646,
+    2033
+   ],
+   "Gmunden": [
+    989,
+    3603
+   ],
+   "Rohrbach": [
+    519,
+    1847
+   ],
+   "Linz-Land": [
+    1350,
+    3165
+   ],
+   "Perg": [
+    600,
+    2007
+   ],
+   "Stadt Steyr": [
+    377,
+    641
+   ]
+  },
+  "monat": {
+   "brand": [
+    1171,
+    1020,
+    1070,
+    1051,
+    990,
+    1106,
+    1282,
+    1192,
+    910,
+    1072,
+    1065,
+    1138
+   ],
+   "technisch": [
+    3284,
+    2029,
+    2379,
+    2741,
+    2387,
+    5966,
+    3938,
+    4557,
+    7916,
+    2219,
+    2122,
+    2542
+   ]
+  },
+  "vuStunde": [
+   27,
+   23,
+   12,
+   10,
+   17,
+   25,
+   57,
+   81,
+   74,
+   116,
+   120,
+   150,
+   156,
+   179,
+   203,
+   178,
+   206,
+   209,
+   137,
+   102,
+   66,
+   61,
+   46,
+   33
+  ],
+  "maxProStunde": 505,
+  "maxGleichzeitigRegion": 503,
+  "fenster": {},
+  "ffMedian": 50
+ },
+ {
+  "label": "hist-2025",
+  "jahr": 2025,
+  "ereignisse": 39919,
+  "einsaetze": 47264,
+  "katEinsaetze": {
+   "technisch": 21629,
+   "bma": 6981,
+   "schadstoff": 3472,
+   "brand": 5898,
+   "vu": 2832,
+   "ueberflutung": 2364,
+   "sturm": 4088
+  },
+  "katEreignisse": {
+   "technisch": 21424,
+   "bma": 3465,
+   "schadstoff": 3117,
+   "brand": 3621,
+   "vu": 2171,
+   "ueberflutung": 2229,
+   "sturm": 3892
+  },
+  "bezirk": {
+   "Vöcklabruck": [
+    1200,
+    3285
+   ],
+   "Braunau": [
+    1015,
+    2690
+   ],
+   "Wels-Land": [
+    561,
+    1766
+   ],
+   "Schärding": [
+    456,
+    1752
+   ],
+   "Eferding": [
+    210,
+    942
+   ],
+   "Urfahr-Umgebung": [
+    629,
+    1711
+   ],
+   "Stadt Linz": [
+    1868,
+    2854
+   ],
+   "Grieskirchen": [
+    536,
+    1948
+   ],
+   "Rohrbach": [
+    490,
+    1419
+   ],
+   "Linz-Land": [
+    1312,
+    2926
+   ],
+   "Perg": [
+    592,
+    1581
+   ],
+   "Ried": [
+    642,
+    2057
+   ],
+   "Steyr-Land": [
+    457,
+    1787
+   ],
+   "Kirchdorf": [
+    505,
+    2019
+   ],
+   "Freistadt": [
+    539,
+    1841
+   ],
+   "Stadt Wels": [
+    491,
+    985
+   ],
+   "Gmunden": [
+    1082,
+    2341
+   ],
+   "Stadt Steyr": [
+    294,
+    481
+   ]
+  },
+  "monat": {
+   "brand": [
+    1165,
+    884,
+    1085,
+    1079,
+    1004,
+    1176,
+    1220,
+    1049,
+    1064,
+    1101,
+    1038,
+    1014
+   ],
+   "technisch": [
+    2532,
+    1833,
+    2235,
+    2181,
+    2606,
+    2893,
+    5571,
+    4645,
+    2679,
+    2559,
+    2401,
+    2250
+   ]
+  },
+  "vuStunde": [
+   22,
+   16,
+   22,
+   21,
+   12,
+   27,
+   41,
+   92,
+   70,
+   96,
+   116,
+   152,
+   150,
+   164,
+   170,
+   160,
+   205,
+   192,
+   137,
+   106,
+   71,
+   62,
+   40,
+   27
+  ],
+  "maxProStunde": 755,
+  "maxGleichzeitigRegion": 741,
+  "fenster": {},
+  "ffMedian": 45
+ },
+ {
+  "label": "gen-2030",
+  "jahr": 2030,
+  "ereignisse": 47799,
+  "einsaetze": 55476,
+  "katEinsaetze": {
+   "technisch": 21637,
+   "bma": 6703,
+   "vu": 2900,
+   "brand": 6017,
+   "schadstoff": 3373,
+   "ueberflutung": 4074,
+   "sturm": 10772
+  },
+  "katEreignisse": {
+   "technisch": 21424,
+   "bma": 3322,
+   "vu": 2293,
+   "brand": 3625,
+   "schadstoff": 3013,
+   "ueberflutung": 3873,
+   "sturm": 10249
+  },
+  "bezirk": {
+   "Urfahr-Umgebung": [
+    583,
+    2287
+   ],
+   "Stadt Linz": [
+    1861,
+    3346
+   ],
+   "Gmunden": [
+    917,
+    2789
+   ],
+   "Vöcklabruck": [
+    1287,
+    4021
+   ],
+   "Steyr-Land": [
+    495,
+    2029
+   ],
+   "Perg": [
+    618,
+    1889
+   ],
+   "Linz-Land": [
+    1216,
+    3577
+   ],
+   "Stadt Steyr": [
+    274,
+    643
+   ],
+   "Rohrbach": [
+    456,
+    2052
+   ],
+   "Kirchdorf": [
+    540,
+    2161
+   ],
+   "Schärding": [
+    456,
+    2251
+   ],
+   "Wels-Land": [
+    578,
+    2345
+   ],
+   "Ried": [
+    579,
+    2700
+   ],
+   "Freistadt": [
+    619,
+    2296
+   ],
+   "Grieskirchen": [
+    524,
+    2724
+   ],
+   "Braunau": [
+    1047,
+    3402
+   ],
+   "Eferding": [
+    228,
+    1087
+   ],
+   "Stadt Wels": [
+    442,
+    1157
+   ]
+  },
+  "monat": {
+   "brand": [
+    1145,
+    870,
+    1106,
+    1049,
+    1066,
+    1121,
+    1201,
+    1013,
+    1035,
+    1098,
+    1008,
+    1008
+   ],
+   "technisch": [
+    4169,
+    5086,
+    2278,
+    2430,
+    3000,
+    6356,
+    5635,
+    3568,
+    2894,
+    2246,
+    3027,
+    2067
+   ]
+  },
+  "vuStunde": [
+   36,
+   26,
+   17,
+   9,
+   14,
+   23,
+   55,
+   98,
+   76,
+   106,
+   142,
+   141,
+   151,
+   167,
+   174,
+   190,
+   210,
+   196,
+   155,
+   106,
+   73,
+   59,
+   45,
+   24
+  ],
+  "maxProStunde": 610,
+  "maxGleichzeitigRegion": 594,
+  "fenster": {},
+  "ffMedian": 54
+ },
+ {
+  "label": "gen-2031",
+  "jahr": 2031,
+  "ereignisse": 39298,
+  "einsaetze": 46732,
+  "katEinsaetze": {
+   "brand": 6501,
+   "technisch": 21972,
+   "bma": 6750,
+   "schadstoff": 3314,
+   "vu": 2739,
+   "ueberflutung": 3088,
+   "sturm": 2368
+  },
+  "katEreignisse": {
+   "brand": 3969,
+   "technisch": 21742,
+   "bma": 3395,
+   "schadstoff": 3015,
+   "vu": 2135,
+   "ueberflutung": 2799,
+   "sturm": 2243
+  },
+  "bezirk": {
+   "Kirchdorf": [
+    553,
+    2131
+   ],
+   "Freistadt": [
+    632,
+    1963
+   ],
+   "Vöcklabruck": [
+    1309,
+    2992
+   ],
+   "Stadt Wels": [
+    507,
+    836
+   ],
+   "Grieskirchen": [
+    555,
+    1654
+   ],
+   "Ried": [
+    625,
+    1795
+   ],
+   "Gmunden": [
+    1026,
+    2873
+   ],
+   "Perg": [
+    622,
+    1704
+   ],
+   "Schärding": [
+    444,
+    1544
+   ],
+   "Linz-Land": [
+    1271,
+    2518
+   ],
+   "Braunau": [
+    1036,
+    2604
+   ],
+   "Stadt Linz": [
+    1857,
+    2578
+   ],
+   "Rohrbach": [
+    519,
+    1749
+   ],
+   "Steyr-Land": [
+    506,
+    1776
+   ],
+   "Urfahr-Umgebung": [
+    590,
+    2016
+   ],
+   "Wels-Land": [
+    670,
+    1536
+   ],
+   "Stadt Steyr": [
+    306,
+    488
+   ],
+   "Eferding": [
+    223,
+    724
+   ]
+  },
+  "monat": {
+   "brand": [
+    1017,
+    903,
+    1103,
+    1095,
+    1063,
+    1097,
+    1295,
+    1105,
+    1191,
+    1196,
+    1044,
+    1142
+   ],
+   "technisch": [
+    2273,
+    1857,
+    2001,
+    2342,
+    2624,
+    2687,
+    4062,
+    3899,
+    4580,
+    2137,
+    2230,
+    2789
+   ]
+  },
+  "vuStunde": [
+   31,
+   22,
+   21,
+   11,
+   15,
+   25,
+   47,
+   75,
+   79,
+   89,
+   113,
+   139,
+   131,
+   167,
+   177,
+   183,
+   200,
+   195,
+   136,
+   90,
+   64,
+   59,
+   40,
+   26
+  ],
+  "maxProStunde": 289,
+  "maxGleichzeitigRegion": 196,
+  "fenster": {},
+  "ffMedian": 43
+ },
+ {
+  "label": "gen-2032",
+  "jahr": 2032,
+  "ereignisse": 40618,
+  "einsaetze": 48189,
+  "katEinsaetze": {
+   "technisch": 22555,
+   "bma": 7099,
+   "brand": 6769,
+   "vu": 2860,
+   "schadstoff": 3341,
+   "ueberflutung": 1558,
+   "sturm": 4007
+  },
+  "katEreignisse": {
+   "technisch": 22318,
+   "bma": 3519,
+   "brand": 4274,
+   "vu": 2216,
+   "schadstoff": 3011,
+   "ueberflutung": 1466,
+   "sturm": 3814
+  },
+  "bezirk": {
+   "Urfahr-Umgebung": [
+    685,
+    2053
+   ],
+   "Schärding": [
+    510,
+    1760
+   ],
+   "Vöcklabruck": [
+    1224,
+    3277
+   ],
+   "Stadt Linz": [
+    1987,
+    2848
+   ],
+   "Rohrbach": [
+    468,
+    1670
+   ],
+   "Stadt Wels": [
+    572,
+    927
+   ],
+   "Freistadt": [
+    609,
+    2069
+   ],
+   "Grieskirchen": [
+    653,
+    1914
+   ],
+   "Kirchdorf": [
+    602,
+    1738
+   ],
+   "Gmunden": [
+    1046,
+    2269
+   ],
+   "Braunau": [
+    1153,
+    2892
+   ],
+   "Perg": [
+    559,
+    1785
+   ],
+   "Ried": [
+    669,
+    1961
+   ],
+   "Stadt Steyr": [
+    344,
+    513
+   ],
+   "Linz-Land": [
+    1375,
+    2674
+   ],
+   "Wels-Land": [
+    702,
+    1594
+   ],
+   "Steyr-Land": [
+    476,
+    1556
+   ],
+   "Eferding": [
+    234,
+    821
+   ]
+  },
+  "monat": {
+   "brand": [
+    1045,
+    960,
+    1144,
+    1086,
+    1037,
+    1405,
+    1463,
+    1247,
+    1128,
+    1097,
+    1081,
+    1175
+   ],
+   "technisch": [
+    3681,
+    2134,
+    2127,
+    4940,
+    2242,
+    2960,
+    3384,
+    3474,
+    2843,
+    2190,
+    2186,
+    2160
+   ]
+  },
+  "vuStunde": [
+   40,
+   20,
+   25,
+   14,
+   13,
+   20,
+   52,
+   75,
+   65,
+   87,
+   128,
+   143,
+   133,
+   172,
+   177,
+   187,
+   243,
+   182,
+   150,
+   94,
+   61,
+   63,
+   39,
+   33
+  ],
+  "maxProStunde": 173,
+  "maxGleichzeitigRegion": 164,
+  "fenster": {},
+  "ffMedian": 44
+ },
+ {
+  "label": "gen-2033",
+  "jahr": 2033,
+  "ereignisse": 40913,
+  "einsaetze": 48287,
+  "katEinsaetze": {
+   "brand": 6302,
+   "technisch": 22354,
+   "bma": 6797,
+   "schadstoff": 3419,
+   "vu": 2854,
+   "ueberflutung": 2928,
+   "sturm": 3633
+  },
+  "katEreignisse": {
+   "brand": 3938,
+   "technisch": 22142,
+   "bma": 3390,
+   "schadstoff": 3068,
+   "vu": 2186,
+   "ueberflutung": 2721,
+   "sturm": 3468
+  },
+  "bezirk": {
+   "Rohrbach": [
+    505,
+    1406
+   ],
+   "Stadt Wels": [
+    495,
+    911
+   ],
+   "Gmunden": [
+    1025,
+    2726
+   ],
+   "Freistadt": [
+    552,
+    1980
+   ],
+   "Ried": [
+    582,
+    1827
+   ],
+   "Linz-Land": [
+    1238,
+    3140
+   ],
+   "Kirchdorf": [
+    498,
+    2071
+   ],
+   "Stadt Linz": [
+    1853,
+    3042
+   ],
+   "Eferding": [
+    216,
+    798
+   ],
+   "Wels-Land": [
+    611,
+    1604
+   ],
+   "Vöcklabruck": [
+    1278,
+    3480
+   ],
+   "Steyr-Land": [
+    454,
+    1702
+   ],
+   "Braunau": [
+    1115,
+    2957
+   ],
+   "Perg": [
+    612,
+    1665
+   ],
+   "Schärding": [
+    499,
+    1780
+   ],
+   "Grieskirchen": [
+    590,
+    1709
+   ],
+   "Urfahr-Umgebung": [
+    669,
+    1877
+   ],
+   "Stadt Steyr": [
+    307,
+    513
+   ]
+  },
+  "monat": {
+   "brand": [
+    931,
+    1022,
+    1169,
+    1004,
+    1006,
+    1118,
+    1335,
+    1305,
+    1161,
+    994,
+    1071,
+    983
+   ],
+   "technisch": [
+    2315,
+    1867,
+    2288,
+    2665,
+    2330,
+    6715,
+    3456,
+    3400,
+    3049,
+    2140,
+    2144,
+    2819
+   ]
+  },
+  "vuStunde": [
+   30,
+   32,
+   11,
+   10,
+   17,
+   25,
+   56,
+   91,
+   72,
+   88,
+   118,
+   138,
+   151,
+   165,
+   195,
+   155,
+   212,
+   187,
+   134,
+   102,
+   67,
+   51,
+   43,
+   36
+  ],
+  "maxProStunde": 713,
+  "maxGleichzeitigRegion": 709,
+  "fenster": {},
+  "ffMedian": 44
+ },
+ {
+  "label": "gen-2034",
+  "jahr": 2034,
+  "ereignisse": 42472,
+  "einsaetze": 49983,
+  "katEinsaetze": {
+   "bma": 6723,
+   "technisch": 22632,
+   "brand": 6489,
+   "schadstoff": 3383,
+   "vu": 2780,
+   "ueberflutung": 3905,
+   "sturm": 4071
+  },
+  "katEreignisse": {
+   "bma": 3348,
+   "technisch": 22406,
+   "brand": 4067,
+   "schadstoff": 3034,
+   "vu": 2124,
+   "ueberflutung": 3618,
+   "sturm": 3875
+  },
+  "bezirk": {
+   "Stadt Wels": [
+    473,
+    982
+   ],
+   "Braunau": [
+    1083,
+    3166
+   ],
+   "Urfahr-Umgebung": [
+    660,
+    1961
+   ],
+   "Gmunden": [
+    963,
+    2474
+   ],
+   "Rohrbach": [
+    498,
+    1571
+   ],
+   "Schärding": [
+    493,
+    1764
+   ],
+   "Linz-Land": [
+    1298,
+    2959
+   ],
+   "Kirchdorf": [
+    504,
+    2033
+   ],
+   "Perg": [
+    535,
+    1752
+   ],
+   "Wels-Land": [
+    662,
+    1805
+   ],
+   "Stadt Linz": [
+    1817,
+    3097
+   ],
+   "Eferding": [
+    238,
+    944
+   ],
+   "Freistadt": [
+    602,
+    1935
+   ],
+   "Vöcklabruck": [
+    1388,
+    3579
+   ],
+   "Steyr-Land": [
+    497,
+    2039
+   ],
+   "Ried": [
+    585,
+    2180
+   ],
+   "Grieskirchen": [
+    598,
+    1846
+   ],
+   "Stadt Steyr": [
+    318,
+    684
+   ]
+  },
+  "monat": {
+   "brand": [
+    1102,
+    918,
+    1078,
+    1157,
+    1147,
+    1382,
+    1214,
+    1059,
+    1024,
+    1041,
+    1068,
+    1022
+   ],
+   "technisch": [
+    2700,
+    1926,
+    2132,
+    2267,
+    2585,
+    3247,
+    5901,
+    6269,
+    2677,
+    2298,
+    2504,
+    2265
+   ]
+  },
+  "vuStunde": [
+   26,
+   26,
+   10,
+   9,
+   11,
+   26,
+   60,
+   90,
+   69,
+   87,
+   108,
+   145,
+   155,
+   154,
+   172,
+   164,
+   188,
+   191,
+   150,
+   80,
+   67,
+   58,
+   48,
+   30
+  ],
+  "maxProStunde": 649,
+  "maxGleichzeitigRegion": 648,
+  "fenster": {},
+  "ffMedian": 48
+ },
+ {
+  "label": "gen-2035",
+  "jahr": 2035,
+  "ereignisse": 45695,
+  "einsaetze": 53153,
+  "katEinsaetze": {
+   "bma": 6768,
+   "technisch": 24211,
+   "ueberflutung": 3158,
+   "vu": 2802,
+   "schadstoff": 3499,
+   "brand": 6209,
+   "sturm": 6506
+  },
+  "katEreignisse": {
+   "bma": 3415,
+   "technisch": 24001,
+   "ueberflutung": 2989,
+   "vu": 2220,
+   "schadstoff": 3049,
+   "brand": 3838,
+   "sturm": 6183
+  },
+  "bezirk": {
+   "Stadt Linz": [
+    1795,
+    3286
+   ],
+   "Freistadt": [
+    692,
+    2011
+   ],
+   "Linz-Land": [
+    1260,
+    3111
+   ],
+   "Eferding": [
+    223,
+    917
+   ],
+   "Grieskirchen": [
+    570,
+    2304
+   ],
+   "Braunau": [
+    958,
+    3208
+   ],
+   "Rohrbach": [
+    542,
+    1630
+   ],
+   "Stadt Steyr": [
+    335,
+    703
+   ],
+   "Urfahr-Umgebung": [
+    540,
+    1977
+   ],
+   "Vöcklabruck": [
+    1276,
+    4220
+   ],
+   "Steyr-Land": [
+    496,
+    2144
+   ],
+   "Wels-Land": [
+    616,
+    2058
+   ],
+   "Ried": [
+    566,
+    2499
+   ],
+   "Perg": [
+    574,
+    1865
+   ],
+   "Kirchdorf": [
+    539,
+    2209
+   ],
+   "Stadt Wels": [
+    489,
+    1104
+   ],
+   "Gmunden": [
+    1035,
+    2961
+   ],
+   "Schärding": [
+    471,
+    1969
+   ]
+  },
+  "monat": {
+   "brand": [
+    1121,
+    952,
+    1137,
+    1217,
+    1062,
+    1104,
+    1187,
+    1022,
+    907,
+    1126,
+    941,
+    1201
+   ],
+   "technisch": [
+    3103,
+    2334,
+    4268,
+    2300,
+    2306,
+    4483,
+    4855,
+    4729,
+    2708,
+    2202,
+    3336,
+    3552
+   ]
+  },
+  "vuStunde": [
+   29,
+   17,
+   14,
+   16,
+   20,
+   28,
+   34,
+   112,
+   78,
+   83,
+   129,
+   131,
+   149,
+   181,
+   179,
+   161,
+   214,
+   187,
+   142,
+   109,
+   71,
+   55,
+   51,
+   30
+  ],
+  "maxProStunde": 486,
+  "maxGleichzeitigRegion": 484,
+  "fenster": {},
+  "ffMedian": 51
+ },
+ {
+  "label": "gen-2036",
+  "jahr": 2036,
+  "ereignisse": 41576,
+  "einsaetze": 49014,
+  "katEinsaetze": {
+   "technisch": 22064,
+   "bma": 6719,
+   "brand": 6471,
+   "schadstoff": 3429,
+   "vu": 2904,
+   "sturm": 5674,
+   "ueberflutung": 1753
+  },
+  "katEreignisse": {
+   "technisch": 21852,
+   "bma": 3359,
+   "brand": 3985,
+   "schadstoff": 3070,
+   "vu": 2267,
+   "sturm": 5391,
+   "ueberflutung": 1652
+  },
+  "bezirk": {
+   "Linz-Land": [
+    1277,
+    2633
+   ],
+   "Wels-Land": [
+    664,
+    1662
+   ],
+   "Rohrbach": [
+    472,
+    1850
+   ],
+   "Urfahr-Umgebung": [
+    684,
+    2415
+   ],
+   "Vöcklabruck": [
+    1196,
+    3446
+   ],
+   "Freistadt": [
+    567,
+    2627
+   ],
+   "Stadt Linz": [
+    1864,
+    2822
+   ],
+   "Stadt Steyr": [
+    355,
+    463
+   ],
+   "Schärding": [
+    511,
+    1687
+   ],
+   "Gmunden": [
+    1032,
+    2507
+   ],
+   "Perg": [
+    634,
+    1966
+   ],
+   "Ried": [
+    692,
+    1943
+   ],
+   "Braunau": [
+    1023,
+    2744
+   ],
+   "Stadt Wels": [
+    450,
+    896
+   ],
+   "Kirchdorf": [
+    500,
+    1777
+   ],
+   "Steyr-Land": [
+    424,
+    1746
+   ],
+   "Eferding": [
+    254,
+    816
+   ],
+   "Grieskirchen": [
+    591,
+    1824
+   ]
+  },
+  "monat": {
+   "brand": [
+    1001,
+    1027,
+    1127,
+    1025,
+    997,
+    1060,
+    1271,
+    1215,
+    1220,
+    1122,
+    1055,
+    1070
+   ],
+   "technisch": [
+    2688,
+    2026,
+    3331,
+    2095,
+    2502,
+    5855,
+    3347,
+    4136,
+    3219,
+    2273,
+    2098,
+    2254
+   ]
+  },
+  "vuStunde": [
+   36,
+   16,
+   19,
+   9,
+   18,
+   20,
+   50,
+   88,
+   62,
+   77,
+   114,
+   137,
+   162,
+   188,
+   207,
+   215,
+   198,
+   187,
+   134,
+   110,
+   69,
+   65,
+   47,
+   39
+  ],
+  "maxProStunde": 804,
+  "maxGleichzeitigRegion": 665,
+  "fenster": {},
+  "ffMedian": 47
+ },
+ {
+  "label": "gen-2037",
+  "jahr": 2037,
+  "ereignisse": 38524,
+  "einsaetze": 46311,
+  "katEinsaetze": {
+   "brand": 6817,
+   "technisch": 22121,
+   "bma": 7032,
+   "schadstoff": 3414,
+   "vu": 2817,
+   "ueberflutung": 2193,
+   "sturm": 1917
+  },
+  "katEreignisse": {
+   "brand": 4166,
+   "technisch": 21914,
+   "bma": 3427,
+   "schadstoff": 3020,
+   "vu": 2146,
+   "ueberflutung": 2010,
+   "sturm": 1841
+  },
+  "bezirk": {
+   "Vöcklabruck": [
+    1312,
+    3027
+   ],
+   "Eferding": [
+    239,
+    686
+   ],
+   "Steyr-Land": [
+    569,
+    1693
+   ],
+   "Rohrbach": [
+    487,
+    1598
+   ],
+   "Ried": [
+    698,
+    1772
+   ],
+   "Gmunden": [
+    1017,
+    2570
+   ],
+   "Grieskirchen": [
+    594,
+    1668
+   ],
+   "Stadt Linz": [
+    1983,
+    2627
+   ],
+   "Linz-Land": [
+    1369,
+    2545
+   ],
+   "Braunau": [
+    1059,
+    2651
+   ],
+   "Urfahr-Umgebung": [
+    617,
+    1751
+   ],
+   "Freistadt": [
+    638,
+    2020
+   ],
+   "Kirchdorf": [
+    562,
+    1783
+   ],
+   "Wels-Land": [
+    721,
+    1554
+   ],
+   "Perg": [
+    608,
+    1619
+   ],
+   "Stadt Wels": [
+    521,
+    836
+   ],
+   "Schärding": [
+    527,
+    1598
+   ],
+   "Stadt Steyr": [
+    328,
+    464
+   ]
+  },
+  "monat": {
+   "brand": [
+    1143,
+    1011,
+    1114,
+    992,
+    999,
+    1308,
+    1490,
+    1339,
+    1168,
+    1193,
+    1068,
+    1024
+   ],
+   "technisch": [
+    2420,
+    2148,
+    2518,
+    3162,
+    2225,
+    2624,
+    3312,
+    3949,
+    3381,
+    2239,
+    2209,
+    2275
+   ]
+  },
+  "vuStunde": [
+   29,
+   20,
+   15,
+   13,
+   14,
+   28,
+   31,
+   87,
+   49,
+   87,
+   127,
+   144,
+   149,
+   180,
+   169,
+   166,
+   184,
+   181,
+   164,
+   105,
+   76,
+   62,
+   41,
+   25
+  ],
+  "maxProStunde": 181,
+  "maxGleichzeitigRegion": 174,
+  "fenster": {},
+  "ffMedian": 43
+ },
+ {
+  "label": "gen-2038",
+  "jahr": 2038,
+  "ereignisse": 43060,
+  "einsaetze": 50518,
+  "katEinsaetze": {
+   "technisch": 23298,
+   "brand": 6834,
+   "schadstoff": 3424,
+   "vu": 2827,
+   "bma": 6759,
+   "ueberflutung": 1475,
+   "sturm": 5901
+  },
+  "katEreignisse": {
+   "technisch": 23109,
+   "brand": 4343,
+   "schadstoff": 3050,
+   "vu": 2218,
+   "bma": 3398,
+   "ueberflutung": 1351,
+   "sturm": 5591
+  },
+  "bezirk": {
+   "Braunau": [
+    1012,
+    3154
+   ],
+   "Rohrbach": [
+    423,
+    1770
+   ],
+   "Wels-Land": [
+    631,
+    1843
+   ],
+   "Ried": [
+    651,
+    2218
+   ],
+   "Vöcklabruck": [
+    1370,
+    3455
+   ],
+   "Freistadt": [
+    580,
+    2068
+   ],
+   "Urfahr-Umgebung": [
+    653,
+    2076
+   ],
+   "Perg": [
+    600,
+    1778
+   ],
+   "Grieskirchen": [
+    561,
+    1956
+   ],
+   "Schärding": [
+    521,
+    2020
+   ],
+   "Stadt Linz": [
+    1929,
+    2876
+   ],
+   "Stadt Wels": [
+    477,
+    976
+   ],
+   "Steyr-Land": [
+    522,
+    1969
+   ],
+   "Kirchdorf": [
+    581,
+    2094
+   ],
+   "Gmunden": [
+    1110,
+    2504
+   ],
+   "Linz-Land": [
+    1389,
+    2835
+   ],
+   "Eferding": [
+    253,
+    800
+   ],
+   "Stadt Steyr": [
+    330,
+    533
+   ]
+  },
+  "monat": {
+   "brand": [
+    1059,
+    911,
+    1019,
+    1190,
+    1152,
+    1194,
+    1404,
+    1285,
+    1185,
+    1125,
+    994,
+    1075
+   ],
+   "technisch": [
+    3007,
+    4897,
+    2402,
+    2487,
+    2846,
+    2822,
+    3683,
+    3363,
+    2961,
+    2114,
+    3055,
+    3288
+   ]
+  },
+  "vuStunde": [
+   35,
+   25,
+   10,
+   13,
+   19,
+   26,
+   40,
+   87,
+   71,
+   86,
+   138,
+   113,
+   171,
+   161,
+   188,
+   188,
+   201,
+   195,
+   155,
+   92,
+   68,
+   56,
+   53,
+   27
+  ],
+  "maxProStunde": 460,
+  "maxGleichzeitigRegion": 265,
+  "fenster": {},
+  "ffMedian": 48
+ },
+ {
+  "label": "gen-2039",
+  "jahr": 2039,
+  "ereignisse": 50415,
+  "einsaetze": 58413,
+  "katEinsaetze": {
+   "technisch": 21913,
+   "brand": 5961,
+   "schadstoff": 3452,
+   "bma": 6527,
+   "vu": 2897,
+   "sturm": 12007,
+   "ueberflutung": 5656
+  },
+  "katEreignisse": {
+   "technisch": 21703,
+   "brand": 3562,
+   "schadstoff": 3067,
+   "bma": 3236,
+   "vu": 2253,
+   "sturm": 11432,
+   "ueberflutung": 5162
+  },
+  "bezirk": {
+   "Rohrbach": [
+    490,
+    2092
+   ],
+   "Stadt Wels": [
+    472,
+    1277
+   ],
+   "Schärding": [
+    448,
+    2177
+   ],
+   "Gmunden": [
+    976,
+    3381
+   ],
+   "Freistadt": [
+    572,
+    2475
+   ],
+   "Steyr-Land": [
+    416,
+    2444
+   ],
+   "Wels-Land": [
+    621,
+    2632
+   ],
+   "Perg": [
+    559,
+    2165
+   ],
+   "Stadt Linz": [
+    1788,
+    3614
+   ],
+   "Linz-Land": [
+    1231,
+    3699
+   ],
+   "Ried": [
+    559,
+    2305
+   ],
+   "Vöcklabruck": [
+    1224,
+    4447
+   ],
+   "Braunau": [
+    936,
+    3467
+   ],
+   "Kirchdorf": [
+    477,
+    2843
+   ],
+   "Urfahr-Umgebung": [
+    638,
+    2378
+   ],
+   "Stadt Steyr": [
+    281,
+    660
+   ],
+   "Grieskirchen": [
+    555,
+    2601
+   ],
+   "Eferding": [
+    245,
+    1268
+   ]
+  },
+  "monat": {
+   "brand": [
+    931,
+    940,
+    1108,
+    1030,
+    936,
+    1190,
+    1124,
+    1068,
+    1069,
+    1072,
+    1046,
+    974
+   ],
+   "technisch": [
+    2987,
+    2750,
+    3482,
+    2194,
+    4000,
+    5352,
+    10409,
+    4125,
+    2515,
+    2304,
+    3092,
+    2715
+   ]
+  },
+  "vuStunde": [
+   35,
+   17,
+   9,
+   16,
+   18,
+   26,
+   52,
+   80,
+   89,
+   98,
+   131,
+   127,
+   142,
+   176,
+   186,
+   180,
+   209,
+   164,
+   156,
+   87,
+   87,
+   62,
+   63,
+   43
+  ],
+  "maxProStunde": 866,
+  "maxGleichzeitigRegion": 719,
+  "fenster": {},
+  "ffMedian": 56
+ }
+]
