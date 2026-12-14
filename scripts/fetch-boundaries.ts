@@ -1,7 +1,7 @@
 // Gemeinden, Bezirke und Einwohner für Oberösterreich (Statistik Austria, OGD, CC BY 4.0).
 // Ergebnis:
 //   data/raw/gemeinden-ooe.geojson   – vereinfachte Gemeindegrenzen (Topologie erhalten) + Einwohner
-//   public/data/gemeinden.geojson    – dieselben Grenzen für die App
+//   public/data/gemeinden.json       – Gemeinde-Attribute (GKZ, Name, Bezirk, Einwohner) für die App
 //   public/data/bezirke.geojson      – Bezirksgrenzen (stärker vereinfacht)
 //   public/data/ooe.geojson          – Landesgrenze (Dissolve der Gemeinden)
 import { readFileSync } from 'node:fs';
@@ -116,7 +116,8 @@ async function main() {
   if (fehlend.length) console.warn('  WARNUNG: keine Einwohnerzahl für', fehlend);
 
   writeJson(resolve(RAW, 'gemeinden-ooe.geojson'), out);
-  writeJson(resolve(PUBLIC_DATA, 'gemeinden.geojson'), out);
+  // App braucht nur die Attribute; die Grenzen stecken in den Einsatzgebieten (areas.geojson).
+  writeJson(resolve(PUBLIC_DATA, 'gemeinden.json'), out.features.map((f) => f.properties));
   writeJson(resolve(PUBLIC_DATA, 'bezirke.geojson'), {
     type: 'FeatureCollection',
     features: bez.features.map((f) => ({
