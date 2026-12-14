@@ -1,0 +1,288 @@
+// Spielsteuerung im Browser: lädt Modell/Wetter, betreibt die Spielschleife (Zeitraffer), Nachsimulation,
+// Alarme und Persistenz. Die Engine selbst ist DOM-frei (src/engine).
+import { computed, signal } from '@preact/signals';
+import type { Ereignis } from '../engine/incidents/generator';
+import type { MerkmaleFile } from '../engine/incidents/features';
+import { baueGebiete } from '../engine/incidents/gebiete';
+import { EinsatzModell, type ModellParameter } from '../engine/incidents/model';
+import { neuerZustand, Simulation, type Rate, type SimZustand } from '../engine/sim/simulation';
+import { STUNDE_MS } from '../engine/time/calendar';
+import {
+  dekodiere,
+  GeneratorQuelle,
+  HistorischeQuelle,
+  LiveQuelle,
+  type JahresDaten,
+  type Reihe,
+  type WetterModus,
+  type WetterQuelle,
+} from '../engine/weather/source';
+import { KLIMAREGIONEN, REGIONEN_STATION, type KlimaRegion, type WetterJahr } from '../engine/weather/types';
+import { lade, speichere } from '../store/db';
+import { gebiete as gebieteSignal, heimId, stationen, zeigeHinweis } from './state';
+
+const BASE = import.meta.env.BASE_URL;
+export const WETTERJAHRE = Array.from({ length: 11 }, (_, i) => 2015 + i);
+
+export const spielzeit = signal<number>(Date.now());
+export const rate = signal<Rate>(1);
+export const alarme = signal<Ereignis[]>([]);
+export const aktiverAlarm = signal<Ereignis | null>(null);
+export const umfeldHeute = signal<Ereignis[]>([]);
+export const wetterModus = signal<WetterModus>('generator');
+export const wetterJahr = signal<number>(2024);
+export const debugAn = signal(false);
+export const spielBereit = signal(false);
+export const sucheLaeuft = signal(false);
+/** Zähler, um abhängige Anzeigen (Debug, Wetter) bei jedem Tick zu aktualisieren */
+export const tick = signal(0);
+
+let modell: EinsatzModell | null = null;
+let sim: Simulation | null = null;
+let jahresDaten: JahresDaten[] = [];
+let generatorQ: GeneratorQuelle | null = null;
+
+export const simulation = () => sim;
+// für E2E-Tests (nur lesend genutzt)
+(globalThis as unknown as { __spiel?: () => Simulation | null }).__spiel = () => sim;
+export const einsatzModell = () => modell;
+
+async function getJson<T>(p: string): Promise<T> {
+  const r = await fetch(`${BASE}data/${p}`);
+  if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
+  return (await r.json()) as T;
+}
+
+async function ladeModell(): Promise<EinsatzModell> {
+  if (modell) return modell;
+  const [p, merkmale] = await Promise.all([getJson<ModellParameter>('modell.json'), getJson<MerkmaleFile>('area-features.json')]);
+  const areas = (gebieteSignal.value?.features ?? []) as { properties: import('../engine/data-types').AreaProps }[];
+  modell = new EinsatzModell(p, baueGebiete(stationen.value, areas, merkmale));
+  return modell;
+}
+
+async function ladeWetterJahre(): Promise<JahresDaten[]> {
+  if (jahresDaten.length) return jahresDaten;
+  const roh = await Promise.all(WETTERJAHRE.map((j) => getJson<WetterJahr>(`wetter/hist-${j}.json`)));
+  jahresDaten = roh.map(dekodiere);
+  return jahresDaten;
+}
+
+/** Live-Wetter von Open-Meteo (vom Gerät aus, ohne Key) für die drei Regionsstationen */
+async function ladeLiveWetter(): Promise<{ startUtc: number; regionen: Record<KlimaRegion, Reihe> }> {
+  const st = KLIMAREGIONEN.map((r) => REGIONEN_STATION[r]);
+  const url =
+    'https://api.open-meteo.com/v1/forecast?' +
+    `latitude=${st.map((s) => s.lat).join(',')}&longitude=${st.map((s) => s.lon).join(',')}` +
+    '&hourly=temperature_2m,precipitation,wind_gusts_10m,snow_depth,relative_humidity_2m,sunshine_duration' +
+    '&past_days=22&forecast_days=3&wind_speed_unit=ms&timezone=GMT';
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Open-Meteo HTTP ${r.status}`);
+  const j = (await r.json()) as {
+    hourly: { time: string[]; temperature_2m: number[]; precipitation: number[]; wind_gusts_10m: number[]; snow_depth: number[]; relative_humidity_2m: number[]; sunshine_duration: number[] };
+  }[];
+  const arr = Array.isArray(j) ? j : [j];
+  const startUtc = Date.parse(`${arr[0]!.hourly.time[0]}Z`);
+  const regionen = {} as Record<KlimaRegion, Reihe>;
+  KLIMAREGIONEN.forEach((reg, i) => {
+    const h = arr[i]!.hourly;
+    const f = (a: number[], s = 1) => Float32Array.from(a, (v) => (v ?? 0) * s);
+    regionen[reg] = {
+      t: f(h.temperature_2m),
+      rr: f(h.precipitation),
+      ffx: f(h.wind_gusts_10m),
+      sh: f(h.snow_depth, 100),
+      rf: f(h.relative_humidity_2m),
+      so: f(h.sunshine_duration, 1 / 3600),
+    };
+  });
+  return { startUtc, regionen };
+}
+
+async function baueQuelle(z: SimZustand): Promise<WetterQuelle> {
+  const daten = await ladeWetterJahre();
+  generatorQ = new GeneratorQuelle(daten, z.seed);
+  if (z.wetterModus === 'historisch') return new HistorischeQuelle(daten);
+  if (z.wetterModus === 'live') {
+    try {
+      return new LiveQuelle(await ladeLiveWetter(), generatorQ);
+    } catch (e) {
+      console.warn(e);
+      zeigeHinweis('Live-Wetter (Open-Meteo) nicht erreichbar – Wettergenerator aktiv.');
+      return generatorQ;
+    }
+  }
+  return generatorQ;
+}
+
+function startzeit(modus: WetterModus, jahr: number): number {
+  const jetzt = Date.now();
+  if (modus === 'historisch') {
+    // gleicher Kalendertag/Uhrzeit im gewählten Wetterjahr
+    const d = new Date(jetzt);
+    return Date.UTC(jahr, d.getUTCMonth(), Math.min(28, d.getUTCDate()), d.getUTCHours(), d.getUTCMinutes());
+  }
+  return jetzt;
+}
+
+/** Spiel für die übernommene Feuerwehr starten bzw. Spielstand fortsetzen (inkl. Nachsimulation) */
+export async function starteSpiel(neu?: { modus: WetterModus; jahr?: number }): Promise<void> {
+  const heim = heimId.value;
+  if (!heim) return;
+  spielBereit.value = false;
+  const m = await ladeModell();
+  let z = await lade<SimZustand>('sim');
+  if (neu || !z || z.heimId !== heim || z.version !== 1) {
+    const modus = neu?.modus ?? 'generator';
+    const jahr = neu?.jahr ?? 2024;
+    z = neuerZustand(heim, Math.floor(Math.random() * 2 ** 31), startzeit(modus, jahr), modus, modus === 'historisch' ? jahr : undefined);
+  }
+  wetterModus.value = z.wetterModus;
+  if (z.wetterJahr) wetterJahr.value = z.wetterJahr;
+  sim = new Simulation(m, await baueQuelle(z), z);
+
+  // Nachsimulation: Zeit lief bei geschlossener App weiter – bis zum ersten Alarm (dort hält die Zeit an)
+  if (!neu) {
+    const ziel = z.wetterModus === 'live' ? Date.now() : sim.nachsimulationsZiel(Date.now());
+    const vorher = z.spielzeit;
+    const r = await vorwaertsInEtappen(ziel, true);
+    const stunden = (z.spielzeit - vorher) / STUNDE_MS;
+    if (r?.angehalten && r.alarme[0]) {
+      aktiverAlarm.value = r.alarme[0];
+      rate.value = 1;
+    } else if (stunden > 1) {
+      zeigeHinweis(`Während du weg warst: ${stunden < 48 ? `${Math.round(stunden)} h` : `${Math.round(stunden / 24)} Tage`} Spielzeit, kein Alarm.`);
+    }
+  }
+  rate.value = z.wetterModus === 'live' ? 1 : z.rate;
+  sync();
+  spielBereit.value = true;
+  await sichern();
+}
+
+/** Große Zeitsprünge in Etappen rechnen (UI bleibt bedienbar) */
+async function vorwaertsInEtappen(ziel: number, stop: boolean) {
+  if (!sim) return;
+  let letzte: ReturnType<Simulation['vorwaerts']> | undefined;
+  while (sim.z.spielzeit < ziel) {
+    const etappe = Math.min(ziel, sim.z.spielzeit + 24 * 14 * STUNDE_MS);
+    letzte = sim.vorwaerts(etappe, stop);
+    if (letzte.angehalten) return letzte;
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  return letzte;
+}
+
+function sync() {
+  if (!sim) return;
+  spielzeit.value = sim.z.spielzeit;
+  alarme.value = [...sim.z.alarme];
+  tick.value++;
+}
+
+export async function sichern() {
+  if (!sim) return;
+  sim.z.rate = rate.value;
+  sim.z.echtzeitAnker = Date.now();
+  await speichere('sim', sim.z);
+}
+
+// ------------------------------------------------------------------ Spielschleife
+let letzteEcht = performance.now();
+let letztesSichern = 0;
+function schleife(now: number) {
+  const dt = Math.min(1000, now - letzteEcht);
+  letzteEcht = now;
+  if (sim && spielBereit.value && !aktiverAlarm.value && rate.value > 0) {
+    let ziel = sim.z.spielzeit + dt * rate.value;
+    if (sim.z.wetterModus === 'live') ziel = Math.min(Date.now(), ziel);
+    const r = sim.vorwaerts(ziel, true);
+    if (r.umfeld.length) umfeldHeute.value = [...r.umfeld, ...umfeldHeute.value].slice(0, 50);
+    if (r.angehalten && r.alarme[0]) alarmAusloesen(r.alarme[0]);
+    spielzeit.value = sim.z.spielzeit;
+    if (Math.floor(sim.z.spielzeit / 60_000) !== Math.floor((sim.z.spielzeit - dt * rate.value) / 60_000)) tick.value++;
+    if (now - letztesSichern > 10_000) {
+      letztesSichern = now;
+      void sichern();
+    }
+  }
+  requestAnimationFrame(schleife);
+}
+requestAnimationFrame(schleife);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') void sichern();
+  else if (sim && spielBereit.value && heimId.value) void starteSpiel(); // Nachsimulation beim Zurückkehren
+});
+
+function alarmAusloesen(e: Ereignis) {
+  rate.value = 1;
+  aktiverAlarm.value = e;
+  alarme.value = [...(sim?.z.alarme ?? [])];
+  void sichern();
+  if (document.visibilityState === 'hidden' && 'Notification' in window && Notification.permission === 'granted') {
+    void navigator.serviceWorker?.ready.then((reg) =>
+      reg.showNotification('ALARM', { body: `${e.meldung}`, tag: e.id, requireInteraction: true }),
+    );
+  }
+  navigator.vibrate?.([300, 120, 300, 120, 600]);
+}
+
+export function quittieren() {
+  const e = aktiverAlarm.value;
+  if (!e || !sim) return;
+  sim.z.quittiert.push(e.id);
+  aktiverAlarm.value = null;
+  void sichern();
+}
+
+export function setzeRate(r: Rate) {
+  if (sim?.z.wetterModus === 'live' && r > 1) {
+    zeigeHinweis('Im Live-Wettermodus läuft die Zeit 1:1 mit der Realität.');
+    return;
+  }
+  rate.value = r;
+  void sichern();
+}
+
+/** „Bis zum nächsten Einsatz“: deterministischer Vorwärts-Scan */
+export async function bisZumNaechstenEinsatz() {
+  if (!sim || sucheLaeuft.value) return;
+  if (sim.z.wetterModus === 'live') {
+    zeigeHinweis('Im Live-Wettermodus kann nicht über „jetzt“ hinaus gespult werden.');
+    return;
+  }
+  sucheLaeuft.value = true;
+  try {
+    for (let i = 0; i < 40; i++) {
+      const e = sim.naechsterAlarm(24 * 10);
+      if (e) {
+        const r = sim.vorwaerts(e.t, true);
+        sync();
+        if (r.alarme[0]) alarmAusloesen(r.alarme[0]);
+        return;
+      }
+      sim.vorwaerts(sim.z.spielzeit + 24 * 10 * STUNDE_MS, true);
+      sync();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    zeigeHinweis('Kein Einsatz in den nächsten 400 Tagen gefunden.');
+  } finally {
+    sucheLaeuft.value = false;
+    await sichern();
+  }
+}
+
+export const aktuelleQuelle = computed(() => {
+  void tick.value;
+  return sim?.quelle ?? null;
+});
+
+export function wetterHerkunft(): string {
+  if (!sim) return '';
+  const q = sim.quelle;
+  const h = Math.floor(sim.z.spielzeit / STUNDE_MS);
+  if (q instanceof GeneratorQuelle) return `Generator (echtes Wetter vom ${q.herkunft(h)})`;
+  if (q instanceof HistorischeQuelle) return `Historisch ${new Date(sim.z.spielzeit).getUTCFullYear()} (GeoSphere Austria)`;
+  return 'Live (Open-Meteo)';
+}

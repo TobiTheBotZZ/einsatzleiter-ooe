@@ -3,6 +3,8 @@ import { ladeGebiete, ladeGemeinden, ladeStationen } from '../data/load';
 import { lade, type Einstellungen, type Spielstand } from '../store/db';
 import { BottomSheet, HeimPanel, Menue, StationCard, StationPicker, TopBar } from './components';
 import { MapView, zeigeGebiet } from './map/MapView';
+import { starteSpiel } from './spiel';
+import { AlarmOverlay, DebugPanel } from './spiel-ui';
 import {
   ausgewaehltId,
   datenStand,
@@ -29,7 +31,10 @@ async function init() {
   if (einst?.karte) karte.value = einst.karte;
   if (stand && stationById.value.has(stand.stationId)) heimId.value = stand.stationId;
   gebiete.value = await ladeGebiete();
-  if (heimId.value) zeigeGebiet(heimId.value);
+  if (heimId.value) {
+    zeigeGebiet(heimId.value);
+    await starteSpiel();
+  }
 }
 
 export function App() {
@@ -64,6 +69,8 @@ export function App() {
           {hinweis.value}
         </div>
       )}
+      <DebugPanel gebietId={aus} />
+      <AlarmOverlay />
       <Menue />
     </div>
   );

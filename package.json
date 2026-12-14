@@ -10,7 +10,7 @@
     "preview": "vite preview --host",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.engine.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
     "test": "vitest run",
-    "e2e": "node tests/e2e/m1.mjs",
+    "e2e": "node tests/e2e/m1.mjs && node tests/e2e/m2.mjs",
     "data:stations": "tsx scripts/fetch-stations.ts",
     "data:boundaries": "tsx scripts/fetch-boundaries.ts",
     "data:areas": "tsx scripts/build-areas.ts",

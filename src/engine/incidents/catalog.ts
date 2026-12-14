@@ -54,6 +54,8 @@ export interface Stichwort {
 }
 
 const ew = (g: GebietBasis) => g.einwohner / 1000;
+/** Trockenheit wirkt nur bei Wärme (Verdunstung, Vegetation): bei ≤ 5 °C kaum, ab 25 °C voll – geschätzt */
+const trockenWarm = (k: WetterKontext) => k.l.trockenheit * Math.min(1, Math.max(0, (k.w.t - 5) / 20));
 const dichte = (g: GebietBasis) => g.einwohner / Math.max(0.5, g.flaecheKm2);
 const norm12 = (a: number[]) => {
   const m = a.reduce((s, x) => s + x, 0) / 12;
@@ -102,7 +104,7 @@ export const STICHWORTE: Stichwort[] = [
     ziel: 401, zielQuelle: 'LFV „Brand Wald/Feld/Wiese“, Mittel 2021–2025',
     exposition: (g) => (g.merkmale.waldKm2 + 0.5 * Math.max(0, g.flaecheKm2 - g.merkmale.waldKm2)) / 10,
     profil: 'freizeit', saison: FLUR,
-    wetter: (k) => (k.l.regen || k.l.schneedecke ? 0.1 : 1) * (0.15 + 3 * k.l.trockenheit ** 2) * (k.l.hitze ? 1.5 : 1),
+    wetter: (k) => (k.l.regen || k.l.schneedecke ? 0.1 : 1) * (0.15 + 3 * Math.max(trockenWarm(k), 0.5 * k.l.trockenheit) ** 2) * (k.l.hitze ? 1.5 : 1),
     meldung: ['Rauchentwicklung am Waldrand', 'Wiesenbrand, Ausbreitung Richtung Wald', 'Flurbrand an Böschung'],
   },
   {
@@ -122,7 +124,7 @@ export const STICHWORTE: Stichwort[] = [
     id: 'B-KLEIN', name: 'Kleinbrand im Freien', art: 'Brand', kategorie: 'brand', alarmstufe: 1, mehrfach: 1.1,
     ziel: 1837, zielQuelle: 'Rest „echte Brände“ (Müll, Container, Sonstiges) – geschätzt',
     exposition: (g) => ew(g), profil: 'freizeit', saison: SAISON_BRAND,
-    wetter: (k) => (k.l.regen ? 0.5 : 1) * (0.7 + k.l.trockenheit),
+    wetter: (k) => (k.l.regen ? 0.5 : 1) * (0.7 + trockenWarm(k)),
     meldung: ['Containerbrand', 'Brennende Mülltonne', 'Brand Hecke'],
   },
   {
@@ -239,7 +241,7 @@ export const STICHWORTE: Stichwort[] = [
     id: 'T-NUTZWASSER', name: 'Wasserversorgung', art: 'Technisch', kategorie: 'technisch', alarmstufe: 1, mehrfach: 1,
     ziel: 1400, zielQuelle: 'LFV „Nutzwasser-/Wasserversorgungen“ 2021/22 (1.323/1.545)',
     exposition: (g) => ew(g) + g.merkmale.landwBauten / 20, profil: 'tagsueber',
-    wetter: (k) => 0.3 + 2.5 * k.l.trockenheit + (k.l.hitze ? 1 : 0),
+    wetter: (k) => 0.3 + 2.5 * trockenWarm(k) + (k.l.hitze ? 1 : 0),
     meldung: ['Wasserversorgung für Hof (Brunnen trocken)', 'Trinkwassertransport'],
   },
   {

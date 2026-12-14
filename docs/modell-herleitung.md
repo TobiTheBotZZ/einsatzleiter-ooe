@@ -1,6 +1,6 @@
 # Modell-Herleitung (automatisch erzeugt)
 
-Erzeugt von `scripts/calibrate.ts` am 2026-12-14 15:47 UTC. Quellen: [kalibrierung.md](kalibrierung.md).
+Erzeugt von `scripts/calibrate.ts` am 2026-12-14 15:54 UTC. Quellen: [kalibrierung.md](kalibrierung.md).
 
 ## Straßengewichte (VU-Exposition je OSM-km, Bundesstraße = 1)
 
@@ -47,10 +47,10 @@ Ziel = FF-Einsätze/Jahr in OÖ. Ereignisse = Ziel ÷ mittlere Zahl alarmierter 
 | B-KUECHE | Brand Wohnung (Küche) | 400 | 1.8 | 222 | 400–401 | Teil „Brand in Wohngebäuden“ – Aufteilung geschätzt |
 | B-WOHNHAUS | Brand Wohnhaus | 700 | 3.5 | 200 | 699–701 | Teil „Brand in Wohngebäuden“ – Aufteilung geschätzt |
 | B-LANDW | Brand landwirtschaftliches Objekt | 448 | 4 | 112 | 447–450 | LFV „Brand landwirtschaftliches Objekt“, Mittel 2021–2025 |
-| B-FLUR | Flurbrand / Waldbrand | 401 | 1.8 | 223 | 213–835 | LFV „Brand Wald/Feld/Wiese“, Mittel 2021–2025 |
+| B-FLUR | Flurbrand / Waldbrand | 401 | 1.8 | 223 | 212–779 | LFV „Brand Wald/Feld/Wiese“, Mittel 2021–2025 |
 | B-GEWERBE | Brand Gewerbe/Industrie | 1400 | 2.5 | 560 | 1392–1406 | LFV Örtlichkeit Gewerbe/öffentlich abzüglich BMA – geschätzt |
 | B-FAHRZEUG | Fahrzeugbrand | 900 | 1.2 | 750 | 898–906 | Rest „echte Brände“ – geschätzt |
-| B-KLEIN | Kleinbrand im Freien | 1837 | 1.1 | 1670 | 1424–2508 | Rest „echte Brände“ (Müll, Container, Sonstiges) – geschätzt |
+| B-KLEIN | Kleinbrand im Freien | 1837 | 1.1 | 1670 | 1591–2260 | Rest „echte Brände“ (Müll, Container, Sonstiges) – geschätzt |
 | B-BMA | Brandmeldealarm | 6767 | 2 | 3384 | 6734–6795 | LFV „Brandmelder inkl. Fehl-/Täuschungsalarme“, Mittel 2023+2025 (steigender Trend) |
 | T-VU-P | Verkehrsunfall – eingeklemmte Person | 900 | 2 | 450 | 879–918 | Anteil an LFV „Verkehrsunfall“ (Mittel 2.839) – geschätzt |
 | T-VU | Verkehrsunfall – Aufräumarbeiten | 1939 | 1.1 | 1763 | 1894–1978 | Rest LFV „Verkehrsunfall“ |
@@ -67,5 +67,5 @@ Ziel = FF-Einsätze/Jahr in OÖ. Ereignisse = Ziel ÷ mittlere Zahl alarmierter 
 | T-PERSON | Personenrettung | 2400 | 1.1 | 2182 | 2398–2405 | Anteil „Technisch, Rest“ (LFV „Befreien von Menschen“ als Anker) – geschätzt |
 | T-TIER | Tierrettung | 2700 | 1 | 2700 | 2698–2705 | LFV „Retten von Tieren“, Mittel 2021–2025 |
 | T-INSEKT | Insektenbekämpfung | 1800 | 1 | 1800 | 1730–1889 | Anteil „Technisch, Rest“ – geschätzt (Saison nach BF Linz / Erfahrung) |
-| T-NUTZWASSER | Wasserversorgung | 1400 | 1 | 1400 | 796–2351 | LFV „Nutzwasser-/Wasserversorgungen“ 2021/22 (1.323/1.545) |
+| T-NUTZWASSER | Wasserversorgung | 1400 | 1 | 1400 | 886–2267 | LFV „Nutzwasser-/Wasserversorgungen“ 2021/22 (1.323/1.545) |
 | T-ASSIST | Assistenz / Sicherungsdienst | 5000 | 1 | 5000 | 4992–5012 | Rest „Technisch, Rest“ – geschätzt |

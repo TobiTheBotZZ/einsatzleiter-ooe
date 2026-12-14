@@ -21,10 +21,17 @@ import {
   type SheetStufe,
 } from './state';
 import { fmtDist, fmtZahl, suche, TYP_LANG } from './util';
+import { spielBereit, starteSpiel } from './spiel';
+import { EinsatzListe, SpielLeiste, SpielMenue } from './spiel-ui';
 
 /* ---------------------------------------------------------------- Top-Leiste */
 
 export function TopBar() {
+  if (heimId.value && spielBereit.value) return <SpielLeiste />;
+  return <StartLeiste />;
+}
+
+function StartLeiste() {
   const jetzt = useSignal(new Date());
   useEffect(() => {
     const t = setInterval(() => (jetzt.value = new Date()), 10_000);
@@ -40,7 +47,7 @@ export function TopBar() {
         <span class="datum">{d.toLocaleDateString('de-AT', { ...tz, weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
       </div>
       <div class="topbar-mitte" title="Zeitraffer und Wetter folgen in Meilenstein 2">
-        {heim.value ? <span class="heim-chip">{heim.value.name}</span> : <span class="muted">Echtzeit</span>}
+        {heim.value ? <span class="heim-chip">{heim.value.name}</span> : <span class="muted">Feuerwehr wählen</span>}
       </div>
       <button class="icon-btn" aria-label="Menü" onClick={() => (menueOffen.value = true)}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -209,9 +216,10 @@ async function uebernehmen(s: Station) {
   ausgewaehltId.value = null;
   const stand: Spielstand = { version: 1, stationId: s.id, gewaehltAm: new Date().toISOString() };
   await speichere('spielstand', stand);
-  zeigeHinweis(`${s.name} übernommen. Du bist jetzt Einsatzleiter.`);
+  zeigeHinweis(`${s.name} übernommen. Du bist jetzt Einsatzleiter. Mit ⏭ springst du zum nächsten Einsatz.`, 6000);
   sheet.value = 'half';
   zeigeGebiet(s.id);
+  await starteSpiel({ modus: 'generator' });
 }
 
 export function StationCard({ id }: { id: string }) {
@@ -365,9 +373,7 @@ export function HeimPanel({ id }: { id: string }) {
         ))}
       </div>
       <div class="reiter-inhalt">
-        {reiter.value === 'einsaetze' && (
-          <p class="leer">Keine Einsätze. Der Einsatzgenerator mit Zeitraffer folgt in Meilenstein 2.</p>
-        )}
+        {reiter.value === 'einsaetze' && (spielBereit.value ? <EinsatzListe /> : <p class="leer">Spiel wird geladen …</p>)}
         {reiter.value === 'fahrzeuge' && (
           <p class="leer">Fuhrpark und Einsatzbereitschaft folgen in Meilenstein 3.</p>
         )}
@@ -404,14 +410,17 @@ export function Menue() {
             </button>
           ))}
         </div>
+        {heimId.value && <SpielMenue />}
         {heimId.value && (
           <>
-            <h2 class="untertitel">Spiel</h2>
+            <h2 class="untertitel">Feuerwehr</h2>
             <button
               class="btn"
               onClick={async () => {
+                if (!confirm('Andere Feuerwehr wählen? Der Spielstand dieser Feuerwehr wird gelöscht.')) return;
                 heimId.value = null;
                 await loesche('spielstand');
+                await loesche('sim');
                 menueOffen.value = false;
                 sheet.value = 'half';
               }}
