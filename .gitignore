@@ -1,0 +1,7 @@
+node_modules
+dist
+dev-dist
+data/raw/*
+!data/raw/README.md
+docs/screenshots/*.tmp.png
+*.log

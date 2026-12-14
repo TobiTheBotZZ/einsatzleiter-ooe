@@ -1,0 +1,41 @@
+{
+  "name": "einsatzleiter-ooe",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Feuerwehr-Einsatzsimulation Oberösterreich (PWA)",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.engine.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
+    "test": "vitest run",
+    "e2e": "node tests/e2e/m1.mjs",
+    "data:stations": "tsx scripts/fetch-stations.ts",
+    "data:boundaries": "tsx scripts/fetch-boundaries.ts",
+    "data:areas": "tsx scripts/build-areas.ts",
+    "data:report": "tsx scripts/report-data.ts",
+    "data:icons": "tsx scripts/make-icons.ts",
+    "data:all": "npm run data:stations && npm run data:boundaries && npm run data:areas && npm run data:report"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.12.0",
+    "idb": "^8.0.4",
+    "maplibre-gl": "^6.22.0",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/d3-delaunay": "^6.0.4",
+    "@types/node": "^26.6.12",
+    "d3-delaunay": "^6.0.6",
+    "mapshaper": "^0.8.23",
+    "polygon-clipping": "^0.15.7",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "workbox-window": "^7.4.1"
+  }
+}
