@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { ladeGebiete, ladeGemeinden, ladeStationen } from '../data/load';
 import { lade, type Einstellungen, type Spielstand } from '../store/db';
+import { themaWahl } from './thema';
 import { BottomSheet, HeimPanel, Menue, StationCard, StationPicker, TopBar } from './components';
 import { MapView, zeigeGebiet } from './map/MapView';
 import { starteSpiel } from './spiel';
@@ -31,6 +32,7 @@ async function init() {
   datenStand.value = st.meta.quellen[0]?.stand.slice(0, 10) ?? '';
   gemeinden.value = new Map(gem.map((g) => [g.gkz, g]));
   if (einst?.karte) karte.value = einst.karte;
+  if (einst?.thema) themaWahl.value = einst.thema;
   if (stand && stationById.value.has(stand.stationId)) heimId.value = stand.stationId;
   gebiete.value = await ladeGebiete();
   if (heimId.value) {

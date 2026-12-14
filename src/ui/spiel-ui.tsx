@@ -18,6 +18,8 @@ import {
   simulation,
   spielBereit,
   spielzeit,
+  spielstandExportieren,
+  spielstandImportieren,
   starteSpiel,
   sucheLaeuft,
   tick,
@@ -26,6 +28,7 @@ import {
   wetterModus,
   WETTERJAHRE,
 } from './spiel';
+import { setzeThema, THEMA_TEXT, themaWahl, type Thema } from './thema';
 import { gemeinden, heimId, menueOffen, stationById, zeigeHinweis } from './state';
 import { fmtZahl } from './util';
 
@@ -122,7 +125,7 @@ export function SpielLeiste() {
           {sucheLaeuft.value ? '…' : '⏭'}
         </button>
       </div>
-      <button class="icon-btn menue-btn" aria-label="Menü" onClick={() => (menueOffen.value = true)}>
+      <button class="icon-btn menue-btn" aria-label="Menü" onClick={() => (menueOffen.value = true)} data-testid="menue-btn">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
           <circle cx="12" cy="5" r="2" fill="currentColor" />
           <circle cx="12" cy="12" r="2" fill="currentColor" />
@@ -337,7 +340,37 @@ export function SpielMenue() {
       >
         Neu starten mit diesem Wetter
       </button>
+      <h2 class="untertitel">Spielstand</h2>
+      <div class="knopfreihe">
+        <button class="btn" disabled={!spielBereit.value} onClick={() => void spielstandExportieren()} data-testid="export">
+          Exportieren
+        </button>
+        <label class="btn datei-btn" data-testid="import">
+          Importieren …
+          <input
+            type="file"
+            accept="application/json,.json"
+            onChange={async (e) => {
+              const f = (e.currentTarget as HTMLInputElement).files?.[0];
+              (e.currentTarget as HTMLInputElement).value = '';
+              if (!f) return;
+              if (!confirm('Spielstand aus Datei laden? Der aktuelle Spielstand wird ersetzt.')) return;
+              const fehler = await spielstandImportieren(await f.text());
+              if (fehler) alert(fehler);
+            }}
+          />
+        </label>
+      </div>
+      <p class="muted klein">Der Spielstand liegt nur auf diesem Gerät (IndexedDB). Export als Datei zur Sicherung oder zum Gerätewechsel.</p>
       <h2 class="untertitel">Anzeige</h2>
+      <div class="seg" data-testid="thema-wahl">
+        {(Object.keys(THEMA_TEXT) as Thema[]).map((k) => (
+          <button key={k} class={`seg-btn ${themaWahl.value === k ? 'aktiv' : ''}`} onClick={() => void setzeThema(k)} data-testid={`thema-${k}`}>
+            {THEMA_TEXT[k]}
+          </button>
+        ))}
+      </div>
+      <p class="muted klein">„Nach Sonnenstand“: dunkel zwischen Sonnenunter- und -aufgang am Standort deiner Wache (Spielzeit).</p>
       <label class="schalter">
         <input type="checkbox" checked={debugAn.value} onChange={(e) => (debugAn.value = (e.currentTarget as HTMLInputElement).checked)} data-testid="debug-schalter" />
         Debug-Overlay (λ und Faktoren je Einsatzgebiet)

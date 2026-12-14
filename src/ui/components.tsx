@@ -25,6 +25,7 @@ import { reiterWunsch, spielBereit, starteSpiel } from './spiel';
 import { EinsatzListe, SpielLeiste, SpielMenue } from './spiel-ui';
 import { BerichtListe, EinsatzPanel, FahrzeugListe } from './einsatz-ui';
 import { MannschaftPanel } from './mannschaft-ui';
+import { themaWahl } from './thema';
 import { einsaetze } from './einsatzleitung';
 
 /* ---------------------------------------------------------------- Top-Leiste */
@@ -411,7 +412,7 @@ export function Menue() {
   if (!menueOffen.value) return null;
   const setKarte = async (k: Kartenhintergrund) => {
     karte.value = k;
-    await speichere('einstellungen', { karte: k });
+    await speichere('einstellungen', { karte: k, thema: themaWahl.value });
   };
   return (
     <div class="modal-hg" onClick={() => (menueOffen.value = false)}>

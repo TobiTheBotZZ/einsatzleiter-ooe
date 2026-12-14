@@ -1022,15 +1022,48 @@ export interface Einsatzbericht {
   /** Alarm bis Ausrücken des ersten Fahrzeugs der eigenen Wache (min) */
   ausrueckMin?: number;
   absicherungVersaeumt: boolean;
-  /** 1 (sehr gut) … 5 (ungenügend) – Bewertungsschema geschätzt, Verfeinerung in M5 */
+  /** 1 (sehr gut) … 5 (ungenügend) – Bewertungsschema geschätzt (siehe BEWERTUNG) */
   note: number;
   anmerkungen: string[];
+  /** ab M5: Punkte je Kriterium (0 = erfüllt, > 0 = Abzug) */
+  bewertung?: { punkte: number; text: string }[];
+  /** ab M5: Zeitstrahl in Minuten nach Alarm */
+  zeitstrahl?: { min: number; text: string }[];
+  /** ab M5: eingesetzte Fahrzeuge */
+  einheiten?: { name: string; wache: string; besatzung: number; fahrzeitMin?: number; eigen: boolean }[];
+  /** ab M5: Vergleich mit den Fahrzeit-Isochronen der Oö. APV 2026, Anlage 2 (Planungsgrößen, keine Einsatzvorgabe) */
+  isochronen?: { was: string; sollMin: number; istMin?: number }[];
+  alarmstufe?: number;
 }
 
-export function bericht(e: Einsatz, fz: Map<string, FahrzeugZustand>): Einsatzbericht {
+/**
+ * Bewertungsschema (geschätzt, Spielregel): Note = 1 + Summe der Abzüge, gerundet, 1–5. Bewertet wird nur, was die
+ * Einsatzleitung beeinflussen konnte – z. B. Schaden erst ab Eintreffen. Die APV-Isochronen werden nur angezeigt.
+ */
+export const BEWERTUNG = {
+  eintreffenSpaetMin: 15,
+  eintreffenSpaet: 1,
+  keinEintreffen: 3,
+  ausfall: 1.5,
+  schadenHoch: 1.5,
+  schadenMittel: 0.5,
+  langeDauerMin: 240,
+  langeDauer: 0.5,
+  personVerletzt: 1.5,
+  absicherung: 0.5,
+  unvollstaendig: 1.5,
+  ueberdimensioniert: 0.5,
+};
+
+/** APV 2026 Anlage 2: Fahrzeit-Isochronen (ohne Einrückezeit ins Feuerwehrhaus) */
+export const APV_ISOCHRONEN = { wasser: 4, vuRettung: 8, hubrettung: 18, atemschutzfahrzeug: 36, srf: 36 };
+
+export function bericht(e: Einsatz, fz: Map<string, FahrzeugZustand>, wacheName: (sid: string) => string = (x) => x): Einsatzbericht {
   const L = e.lage;
+  const B = BEWERTUNG;
   const ende = e.ende ?? e.letzterSchritt;
   const dauerMin = (ende - e.start) / MIN;
+  const nachAlarm = (t: number) => Math.round(((t - e.start) / MIN) * 10) / 10;
   const eintreffen = e.erstesEintreffen ? (e.erstesEintreffen - e.start) / MIN : undefined;
   const dauerBrand = Math.max(1, (e.unterKontrolle ?? ende) - e.start) / MIN;
   const schaden = L.art === 'brand' || L.brandMaxM2 > 0 ? Math.min(100, (L.schaden / dauerBrand) * 100) : 0;
@@ -1043,24 +1076,57 @@ export function bericht(e: Einsatz, fz: Map<string, FahrzeugZustand>): Einsatzbe
   const eigeneWache = fahrzeuge.find((f) => f.eigen)?.stationId ?? Object.keys(e.alarmierungen).find((sid) => e.fahrzeuge.some((id) => fz.get(id)?.eigen && fz.get(id)?.stationId === sid));
   const al = eigeneWache ? e.alarmierungen[eigeneWache] : undefined;
   const ausrueckMin = al?.ausgerueckt !== undefined ? (al.ausgerueckt - al.t0) / MIN : undefined;
-  const anm: string[] = [];
-  let punkte = 0;
-  if (e.eigenerAusfall) { punkte += 1.5; anm.push('Eigene Feuerwehr ohne Ausrückmeldung – die LWZ musste eine andere Feuerwehr alarmieren.'); }
-  if (eintreffen !== undefined) {
-    if (eintreffen > 15) { punkte += 1; anm.push(`Eintreffen nach ${Math.round(eintreffen)} min (Ziel ≤ 15 min, geschätzt).`); }
-  } else { punkte += 3; anm.push('Kein Fahrzeug eingetroffen.'); }
+
+  const bew: { punkte: number; text: string }[] = [];
+  const pruefe = (abzug: number, fehler: string, gut?: string) => {
+    if (abzug > 0) bew.push({ punkte: abzug, text: fehler });
+    else if (gut) bew.push({ punkte: 0, text: gut });
+  };
+  pruefe(e.eigenerAusfall ? B.ausfall : 0, 'Eigene Feuerwehr ohne Ausrückmeldung – die LWZ musste eine andere Feuerwehr alarmieren.', ausrueckMin !== undefined ? `Eigene Feuerwehr nach ${Math.round(ausrueckMin)} min ausgerückt.` : undefined);
+  if (eintreffen === undefined) pruefe(B.keinEintreffen, 'Kein Fahrzeug eingetroffen.');
+  else pruefe(eintreffen > B.eintreffenSpaetMin ? B.eintreffenSpaet : 0, `Eintreffen erst nach ${Math.round(eintreffen)} min (Ziel ≤ ${B.eintreffenSpaetMin} min, geschätzt).`, `Erstes Fahrzeug nach ${Math.round(eintreffen)} min am Einsatzort.`);
   // Bewertet wird nur Schaden, der nach dem Eintreffen entstand (vorher hatte die Feuerwehr keinen Einfluss)
   const schadenNach = L.art === 'brand' || L.brandMaxM2 > 0 ? Math.min(100, (L.schadenNachEintreffen / dauerBrand) * 100) : 0;
-  if (schadenNach > 40) { punkte += 1.5; anm.push('Brand nach Eintreffen nicht rasch genug unter Kontrolle (hoher Folgeschaden).'); }
-  else if (schadenNach > 20) { punkte += 0.5; anm.push('Brand hat sich nach Eintreffen weiter ausgebreitet.'); }
-  if (dauerMin > 0 && eintreffen !== undefined && (e.unterKontrolle ?? ende) - (e.erstesEintreffen ?? e.start) > 4 * 60 * MIN) {
-    punkte += 0.5;
-    anm.push('Sehr lange Einsatzdauer.');
-  }
-  if (L.personenVerletzt > 0) { punkte += 1.5; anm.push('Personenrettung zu spät.'); }
-  if (L.absicherungVersaeumt) { punkte += 0.5; anm.push('Einsatzstelle zu spät abgesichert.'); }
-  if (!erledigt(L)) { punkte += 1.5; anm.push('Einsatz vor Abschluss aller Aufgaben beendet.'); }
-  if (fahrzeuge.length > 4 && (L.art === 'bma' || e.ereignis.stichwort === 'B-KAMIN')) { punkte += 0.5; anm.push('Viele Fahrzeuge für die Lage gebunden.'); }
+  if (L.art === 'brand' || L.brandMaxM2 > 0)
+    pruefe(
+      schadenNach > 40 ? B.schadenHoch : schadenNach > 20 ? B.schadenMittel : 0,
+      schadenNach > 40 ? 'Brand nach Eintreffen nicht rasch genug unter Kontrolle (hoher Folgeschaden).' : 'Brand hat sich nach Eintreffen weiter ausgebreitet.',
+      'Brandausbreitung nach Eintreffen begrenzt.',
+    );
+  const kontrolleNachEintreffen = (e.unterKontrolle ?? ende) - (e.erstesEintreffen ?? e.start);
+  if (eintreffen !== undefined) pruefe(kontrolleNachEintreffen > B.langeDauerMin * MIN ? B.langeDauer : 0, 'Sehr lange Einsatzdauer bis „unter Kontrolle“.');
+  if (L.personenGefaehrdet > 0 || L.eingeklemmt > 0)
+    pruefe(L.personenVerletzt > 0 ? B.personVerletzt : 0, 'Personenrettung zu spät.', 'Personen rechtzeitig gerettet.');
+  if (L.absicherungNoetig) pruefe(L.absicherungVersaeumt ? B.absicherung : 0, 'Einsatzstelle zu spät abgesichert.', 'Einsatzstelle rechtzeitig abgesichert.');
+  pruefe(!erledigt(L) ? B.unvollstaendig : 0, 'Einsatz vor Abschluss aller Aufgaben beendet.');
+  pruefe(fahrzeuge.length > 4 && (L.art === 'bma' || e.ereignis.stichwort === 'B-KAMIN') ? B.ueberdimensioniert : 0, 'Viele Fahrzeuge für die Lage gebunden.');
+  const punkte = bew.reduce((s, b) => s + b.punkte, 0);
+
+  // Zeitstrahl
+  const zs: { min: number; text: string }[] = [{ min: 0, text: 'Alarmierung' }];
+  if (al?.ausgerueckt !== undefined) zs.push({ min: nachAlarm(al.ausgerueckt), text: 'Eigene Feuerwehr rückt aus' });
+  if (e.erstesEintreffen) zs.push({ min: nachAlarm(e.erstesEintreffen), text: 'Erstes Fahrzeug am Einsatzort' });
+  if (e.erkundungFertig) zs.push({ min: nachAlarm(e.erkundungFertig), text: 'Lage erkundet' });
+  if (e.npc.rettung) zs.push({ min: nachAlarm(e.npc.rettung.an), text: 'Rettungsdienst am Einsatzort' });
+  if (e.npc.polizei) zs.push({ min: nachAlarm(e.npc.polizei.an), text: 'Polizei am Einsatzort' });
+  if (L.wasserversorgungAb) zs.push({ min: nachAlarm(L.wasserversorgungAb), text: 'Wasserversorgung hergestellt' });
+  if (e.unterKontrolle) zs.push({ min: nachAlarm(e.unterKontrolle), text: 'Alle Aufgaben erledigt' });
+  zs.push({ min: nachAlarm(ende), text: 'Einsatzende' });
+  zs.sort((a, b) => a.min - b.min);
+
+  // APV-Isochronen (Fahrzeit des ersten passenden Fahrzeugs)
+  const fahrzeit = (pred: (f: FahrzeugZustand) => boolean) => {
+    const z = fahrzeuge.filter(pred).map((f) => f.fahrzeitS).filter((x): x is number => x !== undefined);
+    return z.length ? Math.round((Math.min(...z) / 60) * 10) / 10 : undefined;
+  };
+  const kat = STICHWORT_BY_ID.get(e.ereignis.stichwort)?.kategorie;
+  const iso: { was: string; sollMin: number; istMin?: number }[] = [];
+  if (kat === 'brand' || kat === 'bma') iso.push({ was: 'Wasserführendes Fahrzeug', sollMin: APV_ISOCHRONEN.wasser, istMin: fahrzeit((f) => hat(f, 'tank')) });
+  if (e.ereignis.stichwort === 'T-VU-P') iso.push({ was: 'Ausrüstungspaket VU Menschenrettung', sollMin: APV_ISOCHRONEN.vuRettung, istMin: fahrzeit((f) => hat(f, 'hydraulik')) });
+  if (fahrzeuge.some((f) => f.typ === 'HRF')) iso.push({ was: 'Hubrettungsfahrzeug', sollMin: APV_ISOCHRONEN.hubrettung, istMin: fahrzeit((f) => f.typ === 'HRF') });
+  if (fahrzeuge.some((f) => f.typ === 'ASF')) iso.push({ was: 'Atemschutzfahrzeug', sollMin: APV_ISOCHRONEN.atemschutzfahrzeug, istMin: fahrzeit((f) => f.typ === 'ASF') });
+  if (fahrzeuge.some((f) => f.typ === 'SRF')) iso.push({ was: 'Schweres Rüstfahrzeug', sollMin: APV_ISOCHRONEN.srf, istMin: fahrzeit((f) => f.typ === 'SRF') });
+
   return {
     stichwort: e.ereignis.stichwort,
     alarm: e.start,
@@ -1075,7 +1141,18 @@ export function bericht(e: Einsatz, fz: Map<string, FahrzeugZustand>): Einsatzbe
     ausrueckMin: ausrueckMin !== undefined ? Math.round(ausrueckMin * 10) / 10 : undefined,
     absicherungVersaeumt: L.absicherungVersaeumt,
     note: Math.min(5, Math.max(1, Math.round(1 + punkte))),
-    anmerkungen: anm,
+    anmerkungen: bew.filter((b) => b.punkte > 0).map((b) => b.text),
+    bewertung: bew,
+    zeitstrahl: zs,
+    einheiten: fahrzeuge.map((f) => ({
+      name: f.name,
+      wache: wacheName(f.stationId),
+      besatzung: f.besatzung,
+      fahrzeitMin: f.fahrzeitS !== undefined ? Math.round((f.fahrzeitS / 60) * 10) / 10 : undefined,
+      eigen: f.eigen,
+    })),
+    isochronen: iso,
+    alarmstufe: e.alarmstufe,
   };
 }
 

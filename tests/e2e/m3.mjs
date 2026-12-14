@@ -30,7 +30,7 @@ const context = await browser.newContext({ viewport: { width: 390, height: 844 }
 const page = await context.newPage();
 const fehler = [];
 page.on('pageerror', (e) => fehler.push(`pageerror: ${e.message}`));
-page.on('console', (m) => m.type() === 'error' && fehler.push(`console: ${m.text()}`));
+page.on('console', (m) => (m.type() === 'error' || /Luftlinie/.test(m.text())) && fehler.push(`console: ${m.text()}`));
 page.on('dialog', (d) => d.accept());
 const z = () => page.evaluate(() => {
   const s = globalThis.__spiel()?.z;
@@ -78,6 +78,8 @@ try {
   check(s.einsaetze.length === 1 && s.einsaetze[0].fz >= 1, `Einsatz angelegt (${s.einsaetze[0].sw}), ${s.einsaetze[0].fz} Fahrzeug(e) disponiert`);
   const routen = await page.evaluate(() => Object.keys(globalThis.__spiel().z.routen).length);
   check(routen >= 1, `Routen berechnet (${routen}) – Routing-Worker aktiv`);
+  const strasse = await page.evaluate(() => Object.values(globalThis.__spiel().z.routen).filter((r) => r.geo.length > 2).length);
+  check(strasse >= 1 && strasse === routen, `Routen folgen dem Straßennetz (${strasse}/${routen} mit Straßengeometrie)`);
 
   // Anfahrt
   s = await laufeBis((x) => x.fz.some((f) => f.status === 'anfahrt'), 20000, 60);
@@ -119,7 +121,7 @@ try {
   await page.getByTestId('reiter-einsaetze').click();
   await page.getByTestId('berichte').waitFor();
   await page.screenshot({ path: `${SHOTS}/m3-04-bericht.png` });
-  const ber = await page.getByTestId('berichte').innerText();
+  const ber = await page.locator('.bericht').first().innerText();
   check(/Note \d/.test(ber) && /Eintreffen/.test(ber), `Bericht: ${ber.split('\n').slice(1, 3).join(' | ').slice(0, 140)}`);
 
   // Rückfahrt und Wiederherstellung → einsatzbereit

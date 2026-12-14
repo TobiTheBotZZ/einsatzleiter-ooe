@@ -9,8 +9,14 @@ import type { WetterModus, WetterQuelle } from '../weather/source';
 
 export type Rate = 0 | 1 | 10 | 60;
 
+/**
+ * Spielstand-Version. Änderungen am Format bekommen eine neue Nummer und eine Migration in MIGRATIONEN.
+ *  1 = M2 (Zeit, Alarme)   2 = M3/M4 (Fahrzeuge, Einsätze mit Mannschaft, Routen, Berichte)
+ */
+export const SPIELSTAND_VERSION = 2;
+
 export interface SimZustand {
-  version: 1;
+  version: number;
   seed: number;
   heimId: string;
   wetterModus: WetterModus;
@@ -35,8 +41,34 @@ export interface SimZustand {
   berichte: (Einsatzbericht & { id: string; ort: string })[];
 }
 
-/** Ältere Spielstände (M2/M3) um neue Felder ergänzen */
+type Roh = Record<string, unknown> & Partial<SimZustand>;
+
+/** Migrationskette: MIGRATIONEN[v] hebt einen Spielstand von Version v auf v + 1 */
+const MIGRATIONEN: Record<number, (z: Roh) => void> = {
+  // 1 → 2: Fahrzeuge, Einsätze, Routen, Berichte (M3); Einsatzfelder für Mannschaft/Atemschutz/NPC (M4, s. u.)
+  1: (z) => {
+    z.fahrzeuge ??= {};
+    z.einsaetze ??= [];
+    z.routen ??= {};
+    z.berichte ??= [];
+  },
+};
+
+/** Ist das ein (ggf. älterer) Spielstand, den diese Version lesen kann? */
+export function lesbarerSpielstand(z: unknown): z is SimZustand {
+  if (!z || typeof z !== 'object') return false;
+  const r = z as Roh;
+  const v = typeof r.version === 'number' ? r.version : 1;
+  return v >= 1 && v <= SPIELSTAND_VERSION && typeof r.heimId === 'string' && typeof r.seed === 'number' && typeof r.spielzeit === 'number' && Array.isArray(r.alarme);
+}
+
+/** Spielstand auf die aktuelle Version heben (idempotent) */
 export function migriere(z: SimZustand): SimZustand {
+  const r = z as unknown as Roh;
+  let v = typeof r.version === 'number' ? r.version : 1;
+  while (v < SPIELSTAND_VERSION) MIGRATIONEN[v++]?.(r);
+  z.version = SPIELSTAND_VERSION;
+  z.quittiert ??= [];
   z.fahrzeuge ??= {};
   z.einsaetze ??= [];
   z.routen ??= {};
@@ -133,7 +165,7 @@ export class Simulation {
 
 export function neuerZustand(heimId: string, seed: number, start: number, wetterModus: WetterModus = 'generator', wetterJahr?: number): SimZustand {
   return {
-    version: 1,
+    version: SPIELSTAND_VERSION,
     seed,
     heimId,
     wetterModus,

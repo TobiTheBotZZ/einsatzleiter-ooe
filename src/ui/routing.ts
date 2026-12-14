@@ -20,13 +20,16 @@ function w(): Worker {
 }
 
 /** Omit über eine Union verteilen */
-type OhneId<T> = T extends unknown ? Omit<T, 'id'> : never;
+type OhneId<T> = T extends unknown ? Omit<T, 'id' | 'graphUrl'> : never;
+
+/** absolute URL des Straßengraphen (gegen die Seite aufgelöst, nicht gegen den Worker) */
+const GRAPH_URL = new URL(`${import.meta.env.BASE_URL}data/strassen.bin`, document.baseURI).href;
 
 function frage<T>(a: OhneId<Anfrage>): Promise<T> {
   const id = naechsteId++;
   return new Promise((res) => {
     offen.set(id, res as never);
-    w().postMessage({ ...a, id } as Anfrage);
+    w().postMessage({ ...a, id, graphUrl: GRAPH_URL } as Anfrage);
   });
 }
 

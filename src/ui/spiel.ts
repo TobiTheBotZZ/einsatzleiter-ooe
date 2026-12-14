@@ -5,7 +5,7 @@ import type { Ereignis } from '../engine/incidents/generator';
 import type { MerkmaleFile } from '../engine/incidents/features';
 import { baueGebiete } from '../engine/incidents/gebiete';
 import { EinsatzModell, type ModellParameter } from '../engine/incidents/model';
-import { migriere, neuerZustand, Simulation, type Rate, type SimZustand } from '../engine/sim/simulation';
+import { lesbarerSpielstand, migriere, neuerZustand, Simulation, type Rate, type SimZustand } from '../engine/sim/simulation';
 import { eigeneFahrzeugeSicherstellen, einsatzTakt, ladeFuhrpark, rueckeAus, syncFz } from './einsatzleitung';
 import { STUNDE_MS } from '../engine/time/calendar';
 import {
@@ -20,7 +20,7 @@ import {
 } from '../engine/weather/source';
 import { KLIMAREGIONEN, REGIONEN_STATION, type KlimaRegion, type WetterJahr } from '../engine/weather/types';
 import { lade, speichere } from '../store/db';
-import { gebiete as gebieteSignal, heimId, stationen, zeigeHinweis } from './state';
+import { gebiete as gebieteSignal, heimId, stationById, stationen, zeigeHinweis } from './state';
 
 const BASE = import.meta.env.BASE_URL;
 export const WETTERJAHRE = Array.from({ length: 11 }, (_, i) => 2015 + i);
@@ -82,7 +82,8 @@ async function ladeLiveWetter(): Promise<{ startUtc: number; regionen: Record<Kl
     `latitude=${st.map((s) => s.lat).join(',')}&longitude=${st.map((s) => s.lon).join(',')}` +
     '&hourly=temperature_2m,precipitation,wind_gusts_10m,snow_depth,relative_humidity_2m,sunshine_duration' +
     '&past_days=22&forecast_days=3&wind_speed_unit=ms&timezone=GMT';
-  const r = await fetch(url);
+  // Timeout: bei schlechtem Netz nicht den Spielstart blockieren (dann Generator)
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`Open-Meteo HTTP ${r.status}`);
   const j = (await r.json()) as {
     hourly: { time: string[]; temperature_2m: number[]; precipitation: number[]; wind_gusts_10m: number[]; snow_depth: number[]; relative_humidity_2m: number[]; sunshine_duration: number[] };
@@ -138,7 +139,8 @@ export async function starteSpiel(neu?: { modus: WetterModus; jahr?: number }): 
   spielBereit.value = false;
   const [m] = await Promise.all([ladeModell(), ladeFuhrpark()]);
   let z = await lade<SimZustand>('sim');
-  if (neu || !z || z.heimId !== heim || z.version !== 1) {
+  // ältere Spielstände werden migriert; unlesbare (z. B. aus einer neueren App-Version) ersetzt ein neues Spiel
+  if (neu || !lesbarerSpielstand(z) || z.heimId !== heim) {
     const modus = neu?.modus ?? 'generator';
     const jahr = neu?.jahr ?? 2024;
     // ?seed=… erlaubt reproduzierbare Spiele (Tests, Fehlersuche)
@@ -201,6 +203,44 @@ export async function sichern() {
   sim.z.rate = rate.value;
   sim.z.echtzeitAnker = Date.now();
   await speichere('sim', sim.z);
+}
+
+/** Spielstand als JSON-Datei herunterladen (Sicherung, Gerätewechsel) */
+export async function spielstandExportieren() {
+  if (!sim) return;
+  await sichern();
+  const daten = { format: 'einsatzleiter-ooe', exportiert: new Date().toISOString(), spielstand: sim.z };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(daten)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  const name = (stationById.value.get(sim.z.heimId)?.name ?? sim.z.heimId).replace(/[^\wäöüÄÖÜß-]+/g, '_');
+  a.href = url;
+  a.download = `einsatzleiter-${name}-${new Date(sim.z.spielzeit).toISOString().slice(0, 10)}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Spielstand aus Datei laden; ersetzt den aktuellen. Liefert Fehlertext oder null */
+export async function spielstandImportieren(text: string): Promise<string | null> {
+  let d: { format?: string; spielstand?: unknown };
+  try {
+    d = JSON.parse(text);
+  } catch {
+    return 'Datei ist kein gültiges JSON.';
+  }
+  if (d.format !== 'einsatzleiter-ooe') return 'Keine Spielstand-Datei von Einsatzleiter OÖ.';
+  if (!lesbarerSpielstand(d.spielstand)) return 'Spielstand ist beschädigt oder stammt aus einer neueren App-Version.';
+  const z = migriere(d.spielstand);
+  const st = stationById.value.get(z.heimId);
+  if (!st) return 'Die Feuerwehr dieses Spielstands gibt es in den aktuellen Daten nicht.';
+  z.echtzeitAnker = Date.now(); // keine Nachsimulation für die Zeit seit dem Export
+  await speichere('sim', z);
+  await speichere('spielstand', { version: 1, stationId: z.heimId, gewaehltAm: new Date().toISOString() });
+  heimId.value = z.heimId;
+  await starteSpiel();
+  zeigeHinweis(`Spielstand geladen: ${st.name}.`);
+  return null;
 }
 
 // ------------------------------------------------------------------ Spielschleife

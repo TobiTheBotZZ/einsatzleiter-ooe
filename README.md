@@ -12,7 +12,7 @@ Mobile Feuerwehr-Einsatzsimulation für Oberösterreich als PWA: installierbar, 
 | 2 | Zeit- und Wetter-Engine, Einsatzgenerator, Headless-Jahressimulation | ✅ |
 | 3 | Einsatzablauf mit Fahrzeugen und Routing | ✅ |
 | 4 | Nachalarmierung, Nachbarfeuerwehren, Mannschaftsverfügbarkeit | ✅ |
-| 5 | Einsatzbericht, Speicherstand, Polish, Meta-Ebene | – |
+| 5 | Einsatzbericht, Speicherstand, Polish, Meta-Ebene | ✅ (ohne Meta-Ebene) |
 
 ## Entwicklung
 
@@ -21,7 +21,7 @@ npm install
 npm run dev          # Entwicklungsserver
 npm test             # Unit- und Pipeline-Tests (Vitest)
 npm run build        # Typecheck + Production-Build inkl. Service Worker
-npm run e2e          # Playwright-Durchläufe M1–M4 auf 390x844 (benötigt vorher npm run build)
+npm run e2e          # Playwright-Durchläufe M1–M5 auf 390x844, inkl. Offline-Betrieb (benötigt vorher npm run build)
 npm run sim:jahr     # Headless: ganz OÖ, Wetterjahre 2015–2025 + 10 Generatorjahre → docs/sim-jahr.md (~10 min)
 ```
 
@@ -58,6 +58,25 @@ npm run sim:jahr     # Headless: ganz OÖ, Wetterjahre 2015–2025 + 10 Generato
 - **Nachalarmierung:** Erhöht sich die Alarmstufe, kommen zwei weitere Feuerwehren nach tatsächlicher Fahrzeit. Bei Bränden folgt ab Stufe II die Hubrettung, ab Stufe III das ASF. Sonderalarm gibt es nach Fähigkeit. Nachbarfeuerwehren können durch eigene Einsätze gebunden sein (aus dem Generator).
 - **Rettung und Polizei als NPC:** Standorte aus OSM, Anfahrt über das Straßennetz. Bei Verkehrsunfällen ist die Bergung erst nach der Unfallaufnahme durch die Polizei freigegeben.
 - **Bericht:** Er enthält Ausrückzeit, Personalstunden (Kalibrierziel LFV ≈ 11 h je FF-Einsatz, Modell 9,6 h) und die Bewertung eines Ausfalls der eigenen Feuerwehr.
+
+## Bericht, Speicherstand, Darstellung (M5)
+
+- **Einsatzbericht zum Aufklappen:**
+  - Zeitstrahl: Alarm, Ausrücken, Eintreffen, Lage, Rettung/Polizei, Ende.
+  - Note mit Begründung je Kriterium (Abzüge und erfüllte Punkte). Bewertet wird nur, was die Einsatzleitung beeinflussen konnte; das Schema steht als `BEWERTUNG` in `src/engine/operation/einsatz.ts` und ist geschätzt.
+  - Eingesetzte Fahrzeuge mit Besatzung und Fahrzeit.
+  - Vergleich mit den Fahrzeit-Isochronen der Oö. APV 2026, Anlage 2. Sie sind eine Planungsgröße und fließen nicht in die Note ein.
+- **Jahresbilanz** der eigenen Feuerwehr: Alarmierungen nach Art, Ø Ausrückzeit, Ø Note und Personalstunden, dazu der Vergleich mit dem OÖ-Schnitt (≈ 61 Einsätze je FF und Jahr, LFV 2014–2025).
+- **Speicherstand:**
+  - Versioniert (`SPIELSTAND_VERSION`) mit Migrationskette. Ältere Stände werden angehoben, unbekannte neuere abgelehnt.
+  - Export und Import als JSON-Datei im Menü, zur Sicherung und zum Gerätewechsel.
+- **Farbschema** standardmäßig nach dem Sonnenstand am Standort der eigenen Wache zur Spielzeit. Nach Sonnenuntergang wird es dunkel, die Karte wird abgedunkelt. Alternativ System, Hell oder Dunkel.
+- **Offline:**
+  - Spielstand, Alarm, Ausrücken und Routing laufen ohne Netz.
+  - Live-Wetter hat einen Timeout und fällt sonst auf den Generator zurück.
+  - Das prüft der E2E-Test M5.
+- **Behobener Fehler:** Bis einschließlich M4 hat der Routing-Worker den Straßengraphen in der gebauten App nicht gefunden (relativer Pfad, gegen die Worker-Adresse aufgelöst). Die Anfahrten liefen deshalb still über die Luftlinie. Jetzt prüfen die E2E-Tests, dass Routen echte Straßengeometrie haben.
+- **Nicht umgesetzt:** Meta-Ebene (Budget, Fahrzeugersatz, Ausbildung). Sie war optional.
 
 ## Datenpipeline (einmalig, Ergebnisse liegen in `public/data/`)
 

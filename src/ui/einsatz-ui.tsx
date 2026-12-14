@@ -426,27 +426,134 @@ export function FahrzeugListe() {
 
 /* ------------------------------------------------------------ Berichte */
 
+type Bericht = NonNullable<ReturnType<typeof simulation>>['z']['berichte'][number];
+
+function BerichtDetail({ r }: { r: Bericht }) {
+  if (!r.zeitstrahl) return <div class="klein muted">Detailbericht erst für Einsätze ab Version M5 verfügbar.</div>;
+  return (
+    <div class="bericht-detail" data-testid="bericht-detail">
+      <h3 class="klein-titel">Ablauf</h3>
+      <ol class="zeitstrahl">
+        {r.zeitstrahl.map((z, i) => (
+          <li key={i}>
+            <span class="zs-zeit">+{z.min < 10 ? z.min.toFixed(1) : Math.round(z.min)} min</span> {z.text}
+          </li>
+        ))}
+      </ol>
+      <h3 class="klein-titel">Bewertung (Note {r.note})</h3>
+      <ul class="bewertung">
+        {(r.bewertung ?? []).map((b, i) => (
+          <li key={i} class={b.punkte > 0 ? 'abzug' : 'ok'}>
+            {b.punkte > 0 ? `−${b.punkte.toLocaleString('de-AT')}` : '✓'} {b.text}
+          </li>
+        ))}
+      </ul>
+      {r.einheiten && r.einheiten.length > 0 && (
+        <>
+          <h3 class="klein-titel">Eingesetzte Fahrzeuge</h3>
+          <table class="tabelle klein">
+            <tbody>
+              {r.einheiten.map((u, i) => (
+                <tr key={i} class={u.eigen ? 'eigen' : ''}>
+                  <td>{u.name}</td>
+                  <td class="zahl">1:{Math.max(0, u.besatzung - 1)}</td>
+                  <td class="zahl">{u.fahrzeitMin !== undefined ? `${Math.round(u.fahrzeitMin)} min Fahrt` : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+      {r.isochronen && r.isochronen.length > 0 && (
+        <>
+          <h3 class="klein-titel">Fahrzeit-Isochronen (Oö. APV 2026, Anlage 2)</h3>
+          <table class="tabelle klein" data-testid="isochronen">
+            <tbody>
+              {r.isochronen.map((x, i) => (
+                <tr key={i}>
+                  <td>{x.was}</td>
+                  <td class="zahl">{x.istMin !== undefined ? `${x.istMin.toLocaleString('de-AT')} min` : '–'}</td>
+                  <td class="zahl muted">Planung ≤ {x.sollMin} min</td>
+                  <td class={x.istMin !== undefined && x.istMin <= x.sollMin ? 'ok' : 'warn'}>{x.istMin !== undefined && x.istMin <= x.sollMin ? '✓' : '!'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="klein muted">Planungsgröße für die Gefahrenabwehrplanung (reine Fahrzeit), keine Einsatzvorgabe – fließt nicht in die Note ein.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** LFV-Mittel 2014–2025: 55.242 Einsätze bei 906 Feuerwehren → ≈ 61 Einsätze je Feuerwehr und Jahr (docs/kalibrierung.md) */
+const LFV_JE_FF = 61;
+
+function Jahresbilanz() {
+  const z = simulation()?.z;
+  if (!z) return null;
+  const jahr = new Date(spielzeit.value).getUTCFullYear();
+  const imJahr = <T extends { t?: number; alarm?: number }>(x: T) => new Date((x.t ?? x.alarm)!).getUTCFullYear() === jahr;
+  const alarme = z.alarme.filter(imJahr);
+  const ber = z.berichte.filter(imJahr);
+  if (!alarme.length) return null;
+  const art = (a: string) => alarme.filter((e) => STICHWORT_BY_ID.get(e.stichwort)?.art === a).length;
+  const mittel = (xs: (number | undefined)[]) => {
+    const v = xs.filter((x): x is number => x !== undefined);
+    return v.length ? v.reduce((s, x) => s + x, 0) / v.length : undefined;
+  };
+  const tageImJahr = Math.max(1, (spielzeit.value - Date.UTC(jahr, 0, 1)) / 86_400_000);
+  const hochgerechnet = Math.round((alarme.length / tageImJahr) * 365);
+  const fmt = (x: number | undefined, d = 1) => (x === undefined ? '–' : x.toLocaleString('de-AT', { maximumFractionDigits: d }));
+  return (
+    <div class="jahresbilanz" data-testid="jahresbilanz">
+      <h2 class="untertitel">Bilanz {jahr}</h2>
+      <div class="kennzahlen">
+        <div>
+          <div class="kz-wert">{alarme.length}</div>
+          <div class="kz-label">Alarmierungen (B {art('Brand')} · T {art('Technisch')} · S {art('Schadstoff')})</div>
+        </div>
+        <div>
+          <div class="kz-wert">{fmt(mittel(ber.map((b) => b.ausrueckMin)))}</div>
+          <div class="kz-label">Ø Ausrücken (min)</div>
+        </div>
+        <div>
+          <div class="kz-wert">{fmt(mittel(ber.map((b) => b.note)))}</div>
+          <div class="kz-label">Ø Note ({ber.length} Berichte)</div>
+        </div>
+      </div>
+      <p class="klein muted">
+        Personalstunden {fmt(ber.reduce((s, b) => s + b.personalStunden, 0), 0)} · hochgerechnet ≈ {hochgerechnet} Alarmierungen/Jahr (OÖ-Schnitt je Feuerwehr ≈ {LFV_JE_FF}, LFV 2014–2025)
+      </p>
+    </div>
+  );
+}
+
 export function BerichtListe() {
   const z = simulation()?.z;
+  const offen = useSignal<string | null>(null);
   const b = z?.berichte ?? [];
-  if (!b.length) return null;
   return (
     <div data-testid="berichte">
-      <h2 class="untertitel">Einsatzberichte</h2>
+      <Jahresbilanz />
+      {b.length > 0 && <h2 class="untertitel">Einsatzberichte</h2>}
       <ul class="liste">
-        {b.slice(0, 20).map((r) => (
+        {b.slice(0, 30).map((r) => (
           <li key={r.id} class="bericht">
-            <div class="fz-kopf">
-              <span class="fz-name">{STICHWORT_BY_ID.get(r.stichwort)?.name ?? r.stichwort}</span>
-              <span class={`note n${r.note}`}>Note {r.note}</span>
-            </div>
-            <div class="muted klein">
-              {fmtSpielzeit(r.alarm)} · {r.ort}
-              {r.ausrueckMin !== undefined ? ` · Ausrücken ${Math.round(r.ausrueckMin)} min` : ''} · Eintreffen {r.eintreffenMin !== undefined ? `${Math.round(r.eintreffenMin)} min` : '–'} · Dauer {Math.round(r.dauerMin)} min
-              {r.schadenProzent > 0 ? ` · Schaden ${r.schadenProzent} %` : ''}
-              {r.personenGerettet + r.personenVerletzt > 0 ? ` · Personen gerettet ${r.personenGerettet + r.personenVerletzt}` : ''} · {r.fahrzeuge} Fzg., {r.personalStunden} Personalstunden
-            </div>
-            {r.anmerkungen.length > 0 && <div class="klein">{r.anmerkungen.join(' ')}</div>}
+            <button class="bericht-kopf" onClick={() => (offen.value = offen.value === r.id ? null : r.id)} aria-expanded={offen.value === r.id} data-testid="bericht-oeffnen">
+              <div class="fz-kopf">
+                <span class="fz-name">{STICHWORT_BY_ID.get(r.stichwort)?.name ?? r.stichwort}</span>
+                <span class={`note n${r.note}`}>Note {r.note}</span>
+              </div>
+              <div class="muted klein">
+                {fmtSpielzeit(r.alarm)} · {r.ort}
+                {r.ausrueckMin !== undefined ? ` · Ausrücken ${Math.round(r.ausrueckMin)} min` : ''} · Eintreffen {r.eintreffenMin !== undefined ? `${Math.round(r.eintreffenMin)} min` : '–'} · Dauer {Math.round(r.dauerMin)} min
+                {r.schadenProzent > 0 ? ` · Schaden ${r.schadenProzent} %` : ''}
+                {r.personenGerettet + r.personenVerletzt > 0 ? ` · Personen gerettet ${r.personenGerettet + r.personenVerletzt}` : ''} · {r.fahrzeuge} Fzg., {r.personalStunden} Personalstunden
+              </div>
+              {offen.value !== r.id && r.anmerkungen.length > 0 && <div class="klein">{r.anmerkungen.join(' ')}</div>}
+            </button>
+            {offen.value === r.id && <BerichtDetail r={r} />}
           </li>
         ))}
       </ul>

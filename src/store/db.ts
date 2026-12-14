@@ -1,4 +1,5 @@
-// Persistenz in IndexedDB. Schema ist versioniert; Migrationen kommen mit M5 (Spielstand).
+// Persistenz in IndexedDB (Schlüssel-Wert). Der Spielstand („sim“) ist versioniert und wird beim Laden migriert
+// (src/engine/sim/simulation.ts: SPIELSTAND_VERSION, MIGRATIONEN).
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 
 export interface Spielstand {
@@ -12,6 +13,8 @@ export type Kartenhintergrund = 'basemap' | 'osm' | 'offline';
 
 export interface Einstellungen {
   karte: Kartenhintergrund;
+  /** Farbschema (ab M5) */
+  thema?: 'sonne' | 'system' | 'hell' | 'dunkel';
 }
 
 interface Schema extends DBSchema {

@@ -95,8 +95,13 @@ export function ereignisOrt(e: Ereignis): [number, number] | undefined {
 }
 
 let einsatzMarker: Marker | null = null;
+/** Einsatzmarker auf den tatsächlichen (auf die Straße eingerasteten) Einsatzort setzen */
+export function markiereEinsatzort(p: [number, number]) {
+  einsatzMarker?.setLngLat(p);
+}
 export function fliegeZuEreignis(e: Ereignis) {
-  const p = ereignisOrt(e);
+  const laufend = simulation()?.z.einsaetze.find((x) => x.id === e.id);
+  const p = laufend?.ort ?? ereignisOrt(e);
   if (!mapRef || !p) return;
   einsatzMarker?.remove();
   const el = document.createElement('div');

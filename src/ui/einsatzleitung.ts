@@ -32,7 +32,7 @@ import { positionAuf, type Route } from '../engine/routing/route';
 import { wetterFahrfaktor } from '../engine/routing/graph';
 import type { SimZustand } from '../engine/sim/simulation';
 import { STUNDE_MS } from '../engine/time/calendar';
-import { ereignisOrt } from './map/MapView';
+import { ereignisOrt, markiereEinsatzort } from './map/MapView';
 import { aufStrasse, berechneRoute } from './routing';
 import { einsatzModell, simulation } from './spiel';
 import { heimId, stationById, zeigeHinweis } from './state';
@@ -187,6 +187,7 @@ export async function rueckeAus(z: SimZustand, ev: Ereignis, auswahl: string[]) 
     if (!e) {
       const roh = ereignisOrt(ev) ?? [stationById.value.get(ev.gebietId)!.lon, stationById.value.get(ev.gebietId)!.lat];
       const ort = await aufStrasse(roh);
+      markiereEinsatzort(ort);
       // Start = Alarmzeit: die Lage entwickelt sich und die Mannschaft trifft ein, während noch disponiert wird
       e = starteEinsatz(ev, ort, ev.alarmiert[0] === z.heimId, ev.t);
       z.einsaetze.unshift(e);
@@ -439,7 +440,7 @@ export function einsatzBeenden(z: SimZustand, einsatzId: string) {
   const map = new Map(Object.entries(z.fahrzeuge));
   beende(e, map, z.spielzeit);
   const st = stationById.value.get(e.ereignis.gebietId);
-  z.berichte.unshift({ ...bericht(e, map), id: e.id, ort: st?.gemeinde ?? '' });
+  z.berichte.unshift({ ...bericht(e, map, (sid) => stationById.value.get(sid)?.name ?? sid), id: e.id, ort: st?.gemeinde ?? '' });
   if (z.berichte.length > 200) z.berichte.length = 200;
   // Rückfahrt: Route rückwärts
   for (const id of e.fahrzeuge) {

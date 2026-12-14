@@ -18,19 +18,25 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #17191e;
-    --bg2: #22252c;
-    --fg: #eceef2;
-    --fg2: #a3aab8;
-    --linie: #333844;
-    --warn-bg: #3a2c05;
-    --warn-fg: #ffd77a;
-    --info-bg: #142542;
-    --info-fg: #9cc0ff;
-    --schatten: 0 -6px 24px rgba(0, 0, 0, 0.5);
-  }
+:root[data-thema='dunkel'] {
+  color-scheme: dark;
+  --bg: #17191e;
+  --bg2: #22252c;
+  --fg: #eceef2;
+  --fg2: #a3aab8;
+  --linie: #333844;
+  --warn-bg: #3a2c05;
+  --warn-fg: #ffd77a;
+  --info-bg: #142542;
+  --info-fg: #9cc0ff;
+  --schatten: 0 -6px 24px rgba(0, 0, 0, 0.5);
+}
+:root[data-thema='hell'] {
+  color-scheme: light;
+}
+/* Karte nachts abdunkeln (Grundkarte hat keine Nachtvariante) */
+:root[data-thema='dunkel'] .maplibregl-canvas {
+  filter: brightness(0.62) contrast(1.12) saturate(0.85);
 }
 
 * {
@@ -906,3 +912,21 @@ body,
 .tv-balken { flex: 1; display: grid; grid-template-columns: repeat(24, 1fr); gap: 1px; height: 48px; align-items: end; }
 .tv-bar { background: var(--rot); opacity: 0.75; border-radius: 2px 2px 0 0; min-height: 1px; }
 .tv-achse { display: flex; justify-content: space-between; margin-left: 4.6rem; }
+
+/* ---------------------------------------------------------------- M5: Berichte, Bilanz */
+.bericht-kopf { all: unset; display: block; width: 100%; cursor: pointer; }
+.bericht-kopf:focus-visible { outline: 2px solid var(--rot); outline-offset: 2px; border-radius: 6px; }
+.bericht-detail { margin-top: 0.5rem; padding: 0.5rem 0.6rem; background: var(--bg2); border-radius: 10px; }
+.klein-titel { font-size: 0.85rem; margin: 0.5rem 0 0.25rem; }
+.zeitstrahl { list-style: none; margin: 0; padding: 0 0 0 0.6rem; border-left: 2px solid var(--rot); font-size: 0.85rem; }
+.zeitstrahl li { margin: 0.15rem 0; }
+.zs-zeit { display: inline-block; min-width: 4.5rem; font-variant-numeric: tabular-nums; color: var(--fg2); }
+.bewertung { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
+.bewertung li { margin: 0.15rem 0; }
+.bewertung li.abzug { color: #c62828; }
+.bewertung li.ok { color: var(--fg2); }
+.tabelle tr.eigen td:first-child { font-weight: 600; }
+.jahresbilanz { margin-bottom: 0.5rem; }
+.knopfreihe { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.datei-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; cursor: pointer; }
+.datei-btn input[type='file'] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

@@ -31,7 +31,7 @@ const context = await browser.newContext({ viewport: { width: 390, height: 844 }
 const page = await context.newPage();
 const fehler = [];
 page.on('pageerror', (e) => fehler.push(`pageerror: ${e.message}`));
-page.on('console', (m) => m.type() === 'error' && fehler.push(`console: ${m.text()}`));
+page.on('console', (m) => (m.type() === 'error' || /Luftlinie/.test(m.text())) && fehler.push(`console: ${m.text()}`));
 page.on('dialog', (d) => d.accept());
 const z = () => page.evaluate(() => {
   const s = globalThis.__spiel()?.z;
@@ -135,7 +135,7 @@ try {
   await page.getByTestId('beenden').click();
   await page.getByTestId('reiter-einsaetze').click();
   await page.getByTestId('berichte').waitFor();
-  const ber = await page.getByTestId('berichte').innerText();
+  const ber = await page.locator('.bericht').first().innerText();
   check(/Ausrücken \d+ min/.test(ber) && /Personalstunden/.test(ber), `Bericht mit Ausrückzeit: ${ber.split('\n').slice(1, 3).join(' | ').slice(0, 160)}`);
   await page.screenshot({ path: `${SHOTS}/m4-05-bericht.png` });
 
