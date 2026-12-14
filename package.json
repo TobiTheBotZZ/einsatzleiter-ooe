@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Feuerwehr-Einsatzsimulation Oberösterreich (PWA)",
+  "description": "Feuerwehr-Einsatzsimulation Ober\u00f6sterreich (PWA)",
   "scripts": {
     "dev": "vite",
     "build": "npm run typecheck && vite build",
@@ -16,7 +16,11 @@
     "data:areas": "tsx scripts/build-areas.ts",
     "data:report": "tsx scripts/report-data.ts",
     "data:icons": "tsx scripts/make-icons.ts",
-    "data:all": "npm run data:stations && npm run data:boundaries && npm run data:areas && npm run data:report"
+    "data:all": "npm run data:stations && npm run data:boundaries && npm run data:areas && npm run data:features && npm run data:weather && npm run data:calibrate && npm run data:report",
+    "data:features": "tsx scripts/build-features.ts",
+    "data:weather": "tsx scripts/fetch-weather.ts",
+    "data:calibrate": "tsx scripts/calibrate.ts",
+    "sim:jahr": "tsx scripts/sim-jahr.ts"
   },
   "dependencies": {
     "@preact/signals": "^2.12.0",
