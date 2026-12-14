@@ -24,6 +24,7 @@ import { fmtDist, fmtZahl, suche, TYP_LANG } from './util';
 import { reiterWunsch, spielBereit, starteSpiel } from './spiel';
 import { EinsatzListe, SpielLeiste, SpielMenue } from './spiel-ui';
 import { BerichtListe, EinsatzPanel, FahrzeugListe } from './einsatz-ui';
+import { MannschaftPanel } from './mannschaft-ui';
 import { einsaetze } from './einsatzleitung';
 
 /* ---------------------------------------------------------------- Top-Leiste */
@@ -398,7 +399,7 @@ export function HeimPanel({ id }: { id: string }) {
             <p class="leer">Spiel wird geladen …</p>
           ))}
         {reiter.value === 'fahrzeuge' && <FahrzeugListe />}
-        {reiter.value === 'mannschaft' && <p class="leer">Mannschaft, Verfügbarkeit und Atemschutzträger folgen in Meilenstein 4.</p>}
+        {reiter.value === 'mannschaft' && <MannschaftPanel />}
       </div>
     </div>
   );

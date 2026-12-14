@@ -1,5 +1,26 @@
 {
   "version": 1,
-  "$kommentar": "Echte Fuhrparks. Schlüssel = Stations-ID (siehe public/data/stations.json bzw. Info-Karte im Spiel). typ = ID aus src/engine/fleet/types.ts (KLF, KLF-L, LF, LF-B, TLF1000, TLF2000, TLF4000, TLF-B2000, RLF2000, GTLF, KDOF, MTF, LAST, LOG, SRF, HRF, OEF, ASF, SF, KRAN). Danach: npm run data:fleets",
-  "feuerwehren": {}
+  "$kommentar": "Echte Fuhrparks und Mannschaftszahlen. Schlüssel = Stations-ID (siehe public/data/stations.json bzw. Info-Karte im Spiel). fahrzeuge[].typ = ID aus src/engine/fleet/types.ts (KLF, KLF-L, LF, LF-B, TLF1000, TLF2000, TLF4000, TLF-B2000, RLF2000, GTLF, KDOF, MTF, LAST, LOG, SRF, HRF, OEF, ASF, SF, KRAN). Optional mannschaft: { aktive, atemschutz, maschinisten, fuehrung } (Aktivstand und Zahl der Atemschutzträger, Maschinisten, Gruppenkommandanten). Danach: npm run data:fleets && npm run data:crew",
+  "feuerwehren": {},
+  "$beispiel": {
+    "<Stations-ID>": {
+      "quelle": "Homepage der FF, Stand 2026",
+      "fahrzeuge": [
+        {
+          "typ": "TLF2000",
+          "name": "TLF 2000 Musterdorf"
+        },
+        {
+          "typ": "KLF",
+          "name": "KLF Musterdorf"
+        }
+      ],
+      "mannschaft": {
+        "aktive": 58,
+        "atemschutz": 22,
+        "maschinisten": 12,
+        "fuehrung": 7
+      }
+    }
+  }
 }

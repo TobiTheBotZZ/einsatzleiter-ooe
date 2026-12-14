@@ -1,7 +1,7 @@
 // Spielsimulation für die eigene Feuerwehr: Spielzeit, Zeitraffer, Nachsimulation, nächster Alarm.
 // Reine Logik (kein DOM). Ereignisse sind deterministisch (Seed), daher ist Vorspulen ein Scan.
 import { Generator, type Ereignis } from '../incidents/generator';
-import type { Einsatz, Einsatzbericht, FahrzeugZustand } from '../operation/einsatz';
+import { migriereEinsatz, type Einsatz, type Einsatzbericht, type FahrzeugZustand } from '../operation/einsatz';
 import type { Route } from '../routing/route';
 import type { EinsatzModell, Gebiet } from '../incidents/model';
 import { STUNDE_MS } from '../time/calendar';
@@ -35,12 +35,13 @@ export interface SimZustand {
   berichte: (Einsatzbericht & { id: string; ort: string })[];
 }
 
-/** Ältere Spielstände (M2) um M3-Felder ergänzen */
+/** Ältere Spielstände (M2/M3) um neue Felder ergänzen */
 export function migriere(z: SimZustand): SimZustand {
   z.fahrzeuge ??= {};
   z.einsaetze ??= [];
   z.routen ??= {};
   z.berichte ??= [];
+  z.einsaetze.forEach(migriereEinsatz);
   return z;
 }
 

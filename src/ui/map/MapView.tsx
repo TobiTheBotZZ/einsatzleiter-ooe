@@ -35,7 +35,7 @@ import { bboxOfMultiPolygon, pointInMultiPolygon, type MultiPolygon } from '../.
 import { strKey, uniform } from '../../engine/rng';
 import { STUNDE_MS } from '../../engine/time/calendar';
 import { debugAn, einsatzModell, simulation, spielzeit } from '../spiel';
-import { fahrzeugPosition, fahrzeuge as fahrzeugeSig } from '../einsatzleitung';
+import { fahrzeugPosition, fahrzeuge as fahrzeugeSig, npcPositionen } from '../einsatzleitung';
 
 const OOE_BOUNDS: [[number, number], [number, number]] = [[12.75, 47.45], [14.99, 48.78]];
 const FARBE = { FF: '#c62828', BF: '#6a1b9a', BtF: '#ef6c00', unbekannt: '#546e7a' } as const;
@@ -141,9 +141,10 @@ function fahrzeugeAktualisieren(map: MLMap, erzwingen = false) {
   if (!z || !fzSrc || !rtSrc) return;
   const t = z.spielzeit;
   const unterwegs = Object.values(z.fahrzeuge).filter((f) => f.status !== 'bereit' && f.einsatzId);
+  const npc = npcPositionen(z, t);
   // Nichts unterwegs und Karte schon leer → kein setData (sonst lädt MapLibre die Quellen ständig neu)
-  if (unterwegs.length === 0 && letzteAnzahlFz === 0 && !erzwingen) return;
-  letzteAnzahlFz = unterwegs.length;
+  if (unterwegs.length + npc.length === 0 && letzteAnzahlFz === 0 && !erzwingen) return;
+  letzteAnzahlFz = unterwegs.length + npc.length;
   // Fahrzeuge am selben Ort (≈10 m) zu einem Punkt zusammenfassen, sonst überlagern sich die Beschriftungen
   const gruppen = new Map<string, { p: [number, number]; namen: string[]; eigen: boolean }>();
   for (const f of unterwegs) {
@@ -155,13 +156,28 @@ function fahrzeugeAktualisieren(map: MLMap, erzwingen = false) {
     g.eigen ||= f.eigen;
     gruppen.set(key, g);
   }
+  const npcLabel = new Map<(typeof npc)[number], string>();
+  for (const n of npc) {
+    const name = n.art === 'rettung' ? 'RTW' : 'Polizei';
+    const g = gruppen.get(`${n.p[0].toFixed(4)},${n.p[1].toFixed(4)}`);
+    if (g) g.namen.push(name);
+    else npcLabel.set(n, name);
+  }
   fzSrc.setData({
     type: 'FeatureCollection',
-    features: [...gruppen.values()].map((g) => ({
-      type: 'Feature' as const,
-      properties: { name: g.namen.length <= 2 ? g.namen.join(' · ') : `${g.namen[0]} +${g.namen.length - 1}`, eigen: g.eigen ? 1 : 0 },
-      geometry: { type: 'Point' as const, coordinates: g.p },
-    })),
+    features: [
+      ...[...gruppen.values()].map((g) => ({
+        type: 'Feature' as const,
+        properties: { name: g.namen.length <= 3 ? g.namen.join(' · ') : `${g.namen.slice(0, 2).join(' · ')} +${g.namen.length - 2}`, eigen: g.eigen ? 1 : 0, art: 'ff' },
+        geometry: { type: 'Point' as const, coordinates: g.p },
+      })),
+      // Rettung/Polizei: Punkt leicht versetzt; steht schon ein Feuerwehrfahrzeug dort, wandert die Beschriftung in dessen Label
+      ...npc.map((n) => ({
+        type: 'Feature' as const,
+        properties: { name: npcLabel.get(n) ?? '', eigen: 0, art: n.art },
+        geometry: { type: 'Point' as const, coordinates: [n.p[0] + (n.art === 'rettung' ? 0.0006 : -0.0006), n.p[1] - 0.0003] },
+      })),
+    ],
   });
   rtSrc.setData({
     type: 'FeatureCollection',
@@ -339,7 +355,7 @@ function overlaysHinzufuegen(map: MLMap, k: Kartenhintergrund) {
     source: 'fahrzeuge',
     paint: {
       'circle-radius': 7,
-      'circle-color': ['case', ['==', ['get', 'eigen'], 1], '#d50000', '#3949ab'],
+      'circle-color': ['match', ['get', 'art'], 'rettung', '#f9a825', 'polizei', '#1565c0', ['case', ['==', ['get', 'eigen'], 1], '#d50000', '#3949ab']],
       'circle-stroke-color': '#fff',
       'circle-stroke-width': 2.5,
     },

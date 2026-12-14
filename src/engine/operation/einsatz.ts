@@ -8,6 +8,17 @@ import type { Ereignis } from '../incidents/generator';
 import { STICHWORT_BY_ID } from '../incidents/catalog';
 import { TYP_BY_ID, type Faehigkeit } from '../fleet/types';
 import { strKey, uniform } from '../rng';
+import {
+  ATEMSCHUTZ,
+  AUSRUECKEN,
+  ausrueckBereit,
+  ERSCHOEPFUNG,
+  leistung,
+  mindestBesatzung,
+  naechsterSitz,
+  type Ankunft,
+  type Sitz,
+} from '../crew/mannschaft';
 
 export const MIN = 60_000;
 
@@ -41,6 +52,11 @@ export const WERTE = {
   tankFuellenLmin: 500,
   schlaeucheMin: 20,
   atemschutzWiederherstellenMin: 45,
+  /** Unfallaufnahme durch die Polizei bis zur Freigabe der Bergung (geschätzt) */
+  unfallaufnahmeMin: 20,
+  /** Ausrückzeit Rettungsdienst bzw. Polizei nach Alarmierung (geschätzt) */
+  rettungAusrueckMin: 2,
+  polizeiAusrueckMin: 3,
 };
 
 export type FzStatus = 'bereit' | 'ausrueckend' | 'anfahrt' | 'vorOrt' | 'rueckfahrt' | 'wiederherstellung';
@@ -97,6 +113,17 @@ export interface FahrzeugZustand {
   aufgabeSeit?: number;
   /** Verbrauch im laufenden Einsatz (für Wiederherstellung) */
   verbrauch: { wasserL: number; schlaeuche: boolean; atemschutz: number };
+  /** Besatzung (Mitglieder-Nummern der eigenen Wache) – ab M4 */
+  crew?: Sitz[];
+  /** Zeitpunkt, ab dem die Mindestbesatzung an Bord war */
+  mindestSeit?: number;
+  /** Spieler hat „Jetzt ausrücken“ gewählt */
+  erzwungen?: boolean;
+  /** laufender Atemschutzeinsatz (Trupp-Schlüssel, Ende der Flasche) */
+  trupp?: { keys: string[]; bis: number };
+  muedeGemeldet?: boolean;
+  /** Mitglieder nach einem langen Einsatz (geringere Verfügbarkeit bis `bis`) */
+  letzteCrew?: { nrs: number[]; bis: number };
 }
 
 export interface LageWahr {
@@ -137,6 +164,24 @@ export interface LageWahr {
   schadenNachEintreffen: number;
 }
 
+/** Alarmierung einer Wache: wer wann im Feuerwehrhaus eintrifft (aus crew/mannschaft.ts) */
+export interface Alarmierung {
+  name: string;
+  t0: number;
+  ankunft: Ankunft[];
+  /** Zeitpunkt des ersten Ausrückens */
+  ausgerueckt?: number;
+  lwzGemeldet?: boolean;
+}
+
+/** Rettungsdienst bzw. Polizei (NPC, nur Ankunftszeit) */
+export interface NpcEinheit {
+  name: string;
+  ab: number;
+  an: number;
+  gemeldet?: boolean;
+}
+
 export interface Lagemeldung {
   t: number;
   text: string;
@@ -159,6 +204,21 @@ export interface Einsatz {
   meldungen: Lagemeldung[];
   fahrzeuge: string[];
   letzterSchritt: number;
+  /** aktuelle Alarmstufe (Start: Stichwort, durch Nachalarmierung erhöhbar) */
+  alarmstufe: number;
+  alarmierungen: Record<string, Alarmierung>;
+  /** Atemschutzträger an der Einsatzstelle: Schlüssel Wache:Nr → verbrauchte Flaschen, Erholung bis */
+  atemschutz: Record<string, { flaschen: number; freiAb: number }>;
+  /** Momentaufnahme Atemschutz-Sammelplatz (jede Minute aktualisiert) */
+  asLage: { frisch: number; flaschen: number; trupps: number };
+  npc: { rettung?: NpcEinheit; polizei?: NpcEinheit };
+  /** Wachen ohne Ausrückmeldung, für die die LWZ eine Ersatzfeuerwehr alarmieren muss (UI arbeitet ab) */
+  lwzOffen: string[];
+  /** Ausfälle der eigenen Feuerwehr (für die Bewertung) */
+  eigenerAusfall?: boolean;
+  freigabeGemeldet?: boolean;
+  /** letzter Hinweis „Kräfte reichen nicht“ */
+  kraefteHinweis?: number;
   /** wartet auf Spieler (neue Lageinformation) */
   neueInfo: boolean;
 }
@@ -291,31 +351,147 @@ export function starteEinsatz(e: Ereignis, ort: [number, number], zustaendig: bo
     fahrzeuge: [],
     letzterSchritt: t,
     neueInfo: false,
+    alarmstufe: e.alarmstufe,
+    alarmierungen: {},
+    atemschutz: {},
+    asLage: { frisch: 0, flaschen: 0, trupps: 0 },
+    npc: {},
+    lwzOffen: [],
   };
 }
 
-/**
- * Ausrückzeit (min) – vereinfacht bis M4 (dort aus Mannschaftsverfügbarkeit):
- * werktags tagsüber länger (Pendler), nachts/Wochenende kürzer; weitere Fahrzeuge folgen gestaffelt. Geschätzt.
- */
-export function ausrueckMin(tagsueberWerktag: boolean, nr: number, schluessel: string): number {
-  const basis = tagsueberWerktag ? 7 : 5;
-  return basis + nr * 1.5 + (uniform(strKey(schluessel), 0x617573) - 0.5) * 2;
+/** Einsätze aus M3-Spielständen um M4-Felder ergänzen */
+export function migriereEinsatz(e: Einsatz): Einsatz {
+  e.alarmstufe ??= e.ereignis.alarmstufe;
+  e.alarmierungen ??= {};
+  e.atemschutz ??= {};
+  e.asLage ??= { frisch: 0, flaschen: 0, trupps: 0 };
+  e.npc ??= {};
+  e.lwzOffen ??= [];
+  return e;
 }
 
-export function ausruecken(e: Einsatz, f: FahrzeugZustand, t: number, ausrueckMinuten: number, fahrzeitS: number) {
+/**
+ * Rettungsdienst/Polizei je Stichwort – Annahme, wann die LWZ sie parallel alarmiert (keine Quelle; geschätzt).
+ * Später erkannte Personen fordern den Rettungsdienst nach (siehe Lageerkundung).
+ */
+export const NPC_ALARM: Record<string, { rettung?: boolean; polizei?: boolean }> = {
+  'T-VU-P': { rettung: true, polizei: true },
+  'T-VU': { polizei: true },
+  'T-BERGUNG': { polizei: true },
+  'B-WOHNHAUS': { rettung: true, polizei: true },
+  'B-KUECHE': { rettung: true },
+  'B-GEWERBE': { rettung: true, polizei: true },
+  'B-LANDW': { polizei: true },
+  'B-FAHRZEUG': { polizei: true },
+  'T-PERSON': { rettung: true },
+  'T-TUER': { rettung: true, polizei: true },
+  'S-STOFF': { rettung: true, polizei: true },
+};
+
+/** Wache alarmieren: Eintreffen der Mannschaft im Feuerwehrhaus festlegen (einmal je Wache und Einsatz) */
+export function alarmiereWache(e: Einsatz, stationId: string, name: string, t: number, ankunft: Ankunft[]) {
+  if (e.alarmierungen[stationId]) return;
+  e.alarmierungen[stationId] = { name, t0: t, ankunft };
+}
+
+/**
+ * Ausrücken: `ausrueckMinuten` = feste Ausrückzeit (Tests, Fahrzeuge ohne Mannschaftsmodell) oder null →
+ * das Fahrzeug wartet im Feuerwehrhaus auf Besatzung (Alarmierung der Wache muss vorliegen).
+ */
+export function ausruecken(e: Einsatz, f: FahrzeugZustand, t: number, ausrueckMinuten: number | null, fahrzeitS: number) {
   f.status = 'ausrueckend';
   f.einsatzId = e.id;
-  f.abfahrt = t + ausrueckMinuten * MIN;
   f.fahrzeitS = fahrzeitS;
-  f.ankunft = f.abfahrt + fahrzeitS * 1000;
   f.aufgabe = undefined;
+  f.trupp = undefined;
+  f.muedeGemeldet = false;
+  f.erzwungen = false;
+  f.mindestSeit = undefined;
   f.verbrauch = { wasserL: 0, schlaeuche: false, atemschutz: 0 };
+  if (ausrueckMinuten === null) {
+    f.abfahrt = undefined;
+    f.ankunft = undefined;
+    f.crew = [];
+    f.besatzung = 0;
+  } else {
+    f.abfahrt = t + ausrueckMinuten * MIN;
+    f.ankunft = f.abfahrt + fahrzeitS * 1000;
+    f.besatzung = TYP_BY_ID.get(f.typ)?.besatzung ?? f.besatzung;
+    f.crew = undefined;
+  }
   if (!e.fahrzeuge.includes(f.id)) e.fahrzeuge.push(f.id);
+}
+
+/** Spieler: Fahrzeug sofort mit der vorhandenen Besatzung ausrücken lassen (mind. 2 inkl. Fahrer:in) */
+export function jetztAusruecken(f: FahrzeugZustand): string | null {
+  if (f.status !== 'ausrueckend' || f.abfahrt !== undefined) return 'Fahrzeug wartet nicht auf Besatzung';
+  if ((f.crew?.length ?? 0) < 2) return 'Noch keine Besatzung (mind. 2) im Feuerwehrhaus';
+  f.erzwungen = true;
+  return null;
+}
+
+/** Einzelnes Fahrzeug aus dem Einsatz entlassen (Ablöse, nicht mehr benötigt) */
+export function entlasse(e: Einsatz, f: FahrzeugZustand, t: number): string | null {
+  if (f.einsatzId !== e.id) return 'nicht in diesem Einsatz';
+  if (f.status === 'ausrueckend' && f.abfahrt === undefined) {
+    freigeben(f, t);
+    e.meldungen.push({ t, text: `${f.name}: Alarmierung zurückgenommen.` });
+    return null;
+  }
+  if (f.status !== 'vorOrt') return 'nur am Einsatzort möglich';
+  rueckfahrt(f, t);
+  e.meldungen.push({ t, text: `${f.name} rückt ein.` });
+  return null;
+}
+
+/** Fahrzeug wieder einsatzbereit: Besatzung geht heim; nach langem Einsatz bleibt sie eine Zeit lang erschöpft */
+function freigeben(f: FahrzeugZustand, t: number) {
+  f.status = 'bereit';
+  f.einsatzId = undefined;
+  f.aufgabe = undefined;
+  f.trupp = undefined;
+  f.abfahrt = undefined;
+  f.ankunft = undefined;
+  f.erzwungen = false;
+  f.mindestSeit = undefined;
+  f.crew = undefined;
+  const ty = TYP_BY_ID.get(f.typ);
+  if (ty) f.besatzung = ty.besatzung;
+  void t;
+}
+
+function rueckfahrt(f: FahrzeugZustand, t: number) {
+  const zurueckS =
+    f.status === 'ausrueckend' ? 0 : f.status === 'anfahrt' && f.abfahrt !== undefined ? Math.max(0, (t - f.abfahrt) / 1000) : (f.fahrzeitS ?? 600);
+  if (f.status === 'vorOrt' && f.ankunft !== undefined && f.crew?.length && (t - f.ankunft) / MIN >= ERSCHOEPFUNG.langMin)
+    f.letzteCrew = { nrs: f.crew.map((c) => c.nr), bis: t + ERSCHOEPFUNG.nachwirkungStunden * 60 * MIN };
+  f.status = 'rueckfahrt';
+  f.ankunft = t + Math.max(60, zurueckS * 1.3) * 1000;
+  f.aufgabe = undefined;
+  f.trupp = undefined;
 }
 
 const hat = (f: FahrzeugZustand, x: Faehigkeit) => TYP_BY_ID.get(f.typ)?.faehigkeiten.includes(x) ?? false;
 const typ = (f: FahrzeugZustand) => TYP_BY_ID.get(f.typ)!;
+
+/**
+ * Atemschutz-Sammelplatz: Kann (noch) ein Trupp gebildet werden? Ein Fahrzeug mit laufendem Trupp darf
+ * weitermachen. Grundlage ist die jede Minute aktualisierte Momentaufnahme `e.asLage`.
+ */
+function asGrund(f: FahrzeugZustand, e: Einsatz): string | null {
+  if (f.trupp && f.trupp.bis > e.letzterSchritt) return null;
+  const A = e.asLage;
+  if (A.frisch < ATEMSCHUTZ.truppGroesse + ATEMSCHUTZ.sicherungstrupp) return 'zu wenig Atemschutzträger (Trupp + Sicherungstrupp)';
+  if (A.flaschen < ATEMSCHUTZ.truppGroesse) return 'keine vollen Atemschutzflaschen';
+  return null;
+}
+
+/** Wie viele weitere Atemschutztrupps können gebildet werden? (Sicherungstrupp bleibt frei) */
+function freieTrupps(e: Einsatz): number {
+  const A = e.asLage;
+  return Math.max(0, Math.min(Math.floor((A.frisch - ATEMSCHUTZ.sicherungstrupp) / ATEMSCHUTZ.truppGroesse), Math.floor(A.flaschen / ATEMSCHUTZ.truppGroesse)));
+}
 
 /** Kann das Fahrzeug die Aufgabe übernehmen? (Grund, falls nicht) */
 export function aufgabeMoeglich(f: FahrzeugZustand, a: AufgabeTyp, e: Einsatz): string | null {
@@ -323,17 +499,16 @@ export function aufgabeMoeglich(f: FahrzeugZustand, a: AufgabeTyp, e: Einsatz): 
   switch (a) {
     case 'innenangriff':
       if (!hat(f, 'atemschutz')) return 'kein Atemschutz';
-      if (f.atemschutzVoll < 2) return 'Atemschutz verbraucht';
-      if (f.besatzung < 3) return 'zu wenig Besatzung';
       if (!hat(f, 'pumpe')) return 'keine Pumpe';
-      return null;
+      if (f.besatzung < 3) return 'zu wenig Besatzung';
+      return asGrund(f, e);
     case 'aussenangriff':
       return hat(f, 'pumpe') ? null : 'keine Pumpe';
     case 'wasserversorgung':
       return hat(f, 'pumpe') ? null : 'keine Pumpe';
     case 'menschenrettung':
       if (L.eingeklemmt > 0) return hat(f, 'hydraulik') ? null : 'kein hydraulisches Rettungsgerät';
-      if (L.art === 'brand' || L.art === 'bma') return hat(f, 'atemschutz') && f.atemschutzVoll >= 2 ? null : 'kein Atemschutz';
+      if (L.art === 'brand' || L.art === 'bma') return hat(f, 'atemschutz') ? asGrund(f, e) : 'kein Atemschutz';
       return null;
     case 'technisch':
       for (const b of L.technikBenoetigt) if (!hat(f, b)) return `benötigt ${b}`;
@@ -389,9 +564,18 @@ export function planeAufgaben(e: Einsatz, fahrzeuge: FahrzeugZustand[]): Map<str
   const frei = () => fahrzeuge.filter((f) => !plan.has(f.id));
   const kann = (f: FahrzeugZustand, a: AufgabeTyp) => !aufgabeMoeglich(f, a, e);
   const spezial = (f: FahrzeugZustand) => typ(f).faehigkeiten.length;
+  // Atemschutztrupps sind knapp: laufende Trupps zählen nicht, neue nur so viele, wie der Sammelplatz hergibt
+  let trupps = freieTrupps(e);
+  const brauchtAs = (a: AufgabeTyp) => a === 'innenangriff' || (a === 'menschenrettung' && (L.art === 'brand' || L.art === 'bma'));
   const vergib = (a: AufgabeTyp, n: number) => {
-    const k = frei().filter((f) => kann(f, a)).sort((x, y) => y.besatzung - x.besatzung);
-    k.slice(0, n).forEach((f) => plan.set(f.id, a));
+    const k = frei().filter((f) => kann(f, a)).sort((x, y) => Number(!!y.trupp) - Number(!!x.trupp) || y.besatzung - x.besatzung);
+    for (const f of k.slice(0, n)) {
+      if (brauchtAs(a) && !f.trupp) {
+        if (trupps <= 0) continue;
+        trupps--;
+      }
+      plan.set(f.id, a);
+    }
   };
   if (L.eingeklemmt > 0 && L.befreiungFortschritt < L.befreiungPmin) vergib('menschenrettung', 2);
   if (L.personenGefaehrdet > L.personenGerettet + L.personenVerletzt) vergib('menschenrettung', 1);
@@ -423,7 +607,13 @@ export function fehlendeFaehigkeiten(e: Einsatz, amOrtOderUnterwegs: FahrzeugZus
   if (L.eingeklemmt > 0 && L.befreiungFortschritt < L.befreiungPmin) noetig.add('hydraulik');
   if (L.art === 'brand' && !L.brandGeloescht) {
     noetig.add('pumpe');
-    if (L.personenGefaehrdet > L.personenGerettet + L.personenVerletzt || L.brandM2 > 20) noetig.add('atemschutz');
+    if (L.personenGefaehrdet > L.personenGerettet + L.personenVerletzt || L.brandM2 > 20) {
+      noetig.add('atemschutz');
+      // Fähigkeit vorhanden, aber Träger/Flaschen erschöpft → trotzdem Atemschutz nachfordern
+      const unterwegsAs = amOrtOderUnterwegs.some((f) => f.status !== 'vorOrt' && hat(f, 'atemschutz'));
+      if (e.asLage.trupps === 0 && freieTrupps(e) === 0 && !unterwegsAs && amOrtOderUnterwegs.some((f) => f.status === 'vorOrt'))
+        return [...new Set([...[...noetig].filter((x) => !vorhanden.has(x)), 'atemschutz' as Faehigkeit])];
+    }
   }
   if (L.art === 'pumpen' && L.wasserM3 > 0 && !vorhanden.has('tauchpumpe') && !vorhanden.has('pumpe')) noetig.add('tauchpumpe');
   return [...noetig].filter((x) => !vorhanden.has(x));
@@ -471,11 +661,13 @@ export function schritt(e: Einsatz, fz: Map<string, FahrzeugZustand>, bis: numbe
   for (let t = e.letzterSchritt + MIN; t <= bis; t += MIN) {
     e.letzterSchritt = t;
     const liste = e.fahrzeuge.map((id) => fz.get(id)!).filter(Boolean);
+    besetzen(e, liste, t, melde);
     // Bewegung
     for (const f of liste) {
       if (f.status === 'ausrueckend' && f.abfahrt !== undefined && t >= f.abfahrt) {
         f.status = 'anfahrt';
-        melde(t, `${f.name} ausgerückt (Besatzung 1:${f.besatzung - 1}).`);
+        const as = f.crew ? f.crew.filter((c) => c.as).length : 0;
+        melde(t, `${f.name} ausgerückt (1:${f.besatzung - 1}${as ? `, ${as} AS` : ''}).`);
       }
       if (f.status === 'anfahrt' && f.ankunft !== undefined && t >= f.ankunft) {
         f.status = 'vorOrt';
@@ -496,11 +688,9 @@ export function schritt(e: Einsatz, fz: Map<string, FahrzeugZustand>, bis: numbe
       }
       if (f.status === 'wiederherstellung' && f.bereitAb !== undefined && t >= f.bereitAb) {
         const ty = typ(f);
-        f.status = 'bereit';
+        freigeben(f, t);
         f.wasserL = ty.wasserL;
         f.atemschutzVoll = ty.atemschutzGeraete;
-        f.einsatzId = undefined;
-        f.aufgabe = undefined;
         f.zustand = Math.max(0, f.zustand - 0.5);
       }
     }
@@ -511,6 +701,7 @@ export function schritt(e: Einsatz, fz: Map<string, FahrzeugZustand>, bis: numbe
       L.gemeldetM2 = L.brandM2;
       for (const s of lageText(e)) melde(t, `Lage: ${s}`, true);
     }
+    npcMeldungen(e, t, melde);
     if (!e.erstesEintreffen) {
       // Vor Eintreffen entwickelt sich die Lage ungebremst
       wachse(L, 1);
@@ -518,6 +709,15 @@ export function schritt(e: Einsatz, fz: Map<string, FahrzeugZustand>, bis: numbe
     }
     const vorOrt = liste.filter((f) => f.status === 'vorOrt');
     const mit = (a: AufgabeTyp) => vorOrt.filter((f) => f.aufgabe === a);
+    atemschutzTakt(e, vorOrt, t, melde);
+    const kraft = (f: FahrzeugZustand) => {
+      const min = f.ankunft !== undefined ? (t - f.ankunft) / MIN : 0;
+      if (min >= ERSCHOEPFUNG.hinweisMin && !f.muedeGemeldet) {
+        f.muedeGemeldet = true;
+        melde(t, `${f.name}: Mannschaft seit ${Math.round(min / 60)} h im Einsatz – Leistung lässt nach, Ablöse vorsehen.`, true);
+      }
+      return leistung(min);
+    };
     // Wasserversorgung
     if (L.wasserversorgungAb === undefined && mit('wasserversorgung').length) {
       const seit = Math.min(...mit('wasserversorgung').map((f) => f.aufgabeSeit ?? t));
@@ -541,14 +741,6 @@ export function schritt(e: Einsatz, fz: Map<string, FahrzeugZustand>, bis: numbe
       }
       L.wasserVerbrauchtL += q;
       loesch += q * (f.aufgabe === 'innenangriff' ? 1.6 : 1); // Innenangriff wirkt gezielter (geschätzt)
-      if (f.aufgabe === 'innenangriff' && t - (f.aufgabeSeit ?? t) > 0 && (t - (f.aufgabeSeit ?? t)) % (WERTE.atemschutzMin * MIN) === 0) {
-        f.atemschutzVoll = Math.max(0, f.atemschutzVoll - 2);
-        f.verbrauch.atemschutz += 2;
-        if (f.atemschutzVoll < 2) {
-          melde(t, `${f.name}: Atemschutz verbraucht – Trupp muss abgelöst werden.`, true);
-          f.aufgabe = 'aussenangriff';
-        }
-      }
     }
     if (L.art === 'brand' && !L.brandGeloescht) {
       const vorher = L.brandM2;
@@ -568,10 +760,10 @@ export function schritt(e: Einsatz, fz: Map<string, FahrzeugZustand>, bis: numbe
     }
     // Menschenrettung
     if (L.eingeklemmt > 0 && L.befreiungFortschritt < L.befreiungPmin) {
-      for (const f of mit('menschenrettung')) L.befreiungFortschritt += Math.min(f.besatzung, WERTE.rettungsTrupp);
+      for (const f of mit('menschenrettung')) L.befreiungFortschritt += Math.min(f.besatzung, WERTE.rettungsTrupp) * kraft(f);
       if (L.befreiungFortschritt >= L.befreiungPmin) {
         L.personenGerettet += L.eingeklemmt;
-        melde(t, `Person${L.eingeklemmt > 1 ? 'en' : ''} befreit und an den Rettungsdienst übergeben.`, true);
+        melde(t, `Person${L.eingeklemmt > 1 ? 'en' : ''} befreit – ${uebergabe(e, t)}.`, true);
       }
     } else if (L.personenGefaehrdet > L.personenGerettet + L.personenVerletzt) {
       const trupps = mit('menschenrettung').length;
@@ -582,22 +774,29 @@ export function schritt(e: Einsatz, fz: Map<string, FahrzeugZustand>, bis: numbe
           const spaet = t - e.start > L.personenKritischMin * MIN;
           if (spaet) L.personenVerletzt++;
           else L.personenGerettet++;
-          melde(t, spaet ? 'Person gerettet, mit Verletzungen an den Rettungsdienst übergeben.' : 'Person gerettet und an den Rettungsdienst übergeben.', true);
+          melde(t, `Person gerettet${spaet ? ' (mit Verletzungen)' : ''} – ${uebergabe(e, t)}.`, true);
         }
       }
     }
     // Technik / Nachlöschen
     const technik = mit('technisch');
-    const trupp = (f: FahrzeugZustand) => Math.min(f.besatzung, WERTE.truppGroesse);
+    const trupp = (f: FahrzeugZustand) => Math.min(f.besatzung, WERTE.truppGroesse) * kraft(f);
     if (L.brandGeloescht && L.nachloeschenFortschritt < L.nachloeschenPmin)
       for (const f of [...technik, ...mit('aussenangriff'), ...mit('innenangriff')]) L.nachloeschenFortschritt += trupp(f);
     else if (L.technikFortschritt < L.technikPmin) {
-      for (const f of technik) L.technikFortschritt += trupp(f);
+      // Verkehrsunfall: Bergung erst nach Unfallaufnahme durch die Polizei (Befreiung von Personen geht immer vor)
+      const P = e.npc.polizei;
+      const gesperrt = istVU(e) && P !== undefined && t < P.an + WERTE.unfallaufnahmeMin * MIN;
+      if (gesperrt && technik.length && !e.freigabeGemeldet && P!.an > t) {
+        e.freigabeGemeldet = true;
+        melde(t, 'Bergung erst nach Unfallaufnahme durch die Polizei – Fahrzeuge bis dahin nicht verändern.', true);
+      }
+      if (!gesperrt) for (const f of technik) L.technikFortschritt += trupp(f);
       if (L.technikFortschritt >= L.technikPmin) melde(t, 'Technische Arbeiten abgeschlossen.');
     }
     // Auspumpen
     if (L.wasserM3 > 0) {
-      for (const f of mit('auspumpen')) L.wasserM3 -= hat(f, 'tauchpumpe') ? WERTE.tauchpumpeM3Min : WERTE.tsAuspumpenM3Min;
+      for (const f of mit('auspumpen')) L.wasserM3 -= (hat(f, 'tauchpumpe') ? WERTE.tauchpumpeM3Min : WERTE.tsAuspumpenM3Min) * kraft(f);
       if (L.wasserM3 <= 0) { L.wasserM3 = 0; melde(t, 'Auspumparbeiten abgeschlossen.'); }
     }
     // Absicherung
@@ -606,6 +805,14 @@ export function schritt(e: Einsatz, fz: Map<string, FahrzeugZustand>, bis: numbe
       else if (!L.absicherungVersaeumt && t - e.erstesEintreffen > WERTE.absicherungFrist * MIN) {
         L.absicherungVersaeumt = true;
         melde(t, 'Achtung: Einsatzstelle nicht abgesichert – Gefahr durch Verkehr!', true);
+      }
+    }
+    // Reichen die Kräfte? (höchstens stündlich melden)
+    if (e.bekannt.lage && e.phase === 'massnahmen' && (t - e.start) % (15 * MIN) === 0 && (e.kraefteHinweis === undefined || t - e.kraefteHinweis >= 60 * MIN)) {
+      const r = restdauerMin(e, vorOrt, t);
+      if (r > 120 && Number.isFinite(r)) {
+        e.kraefteHinweis = t;
+        melde(t, `Mit den eingesetzten Kräften dauern die Arbeiten noch ca. ${Math.round(r / 60)} h – weitere Kräfte nachalarmieren bzw. Ablöse vorsehen.`, true);
       }
     }
     // Gefährdete Personen ohne Rettung
@@ -618,6 +825,151 @@ export function schritt(e: Einsatz, fz: Map<string, FahrzeugZustand>, bis: numbe
     }
   }
   return neu;
+}
+
+type Melde = (t: number, text: string, wichtig?: boolean) => void;
+
+/**
+ * Geschätzte Restdauer (min) der offenen Arbeiten mit den aktuell eingesetzten Kräften (ohne Brandbekämpfung,
+ * deren Verlauf der Brandtrend zeigt). Infinity = Arbeit offen, aber niemand daran.
+ */
+export function restdauerMin(e: Einsatz, vorOrt: FahrzeugZustand[], t: number): number {
+  const L = e.lage;
+  const mit = (a: AufgabeTyp) => vorOrt.filter((f) => f.aufgabe === a);
+  const kraft = (f: FahrzeugZustand) => leistung(f.ankunft !== undefined ? (t - f.ankunft) / MIN : 0);
+  const trupp = (f: FahrzeugZustand) => Math.min(f.besatzung, WERTE.truppGroesse) * kraft(f);
+  const rest = (offen: number, rate: number) => (offen <= 0 ? 0 : rate > 0 ? offen / rate : Infinity);
+  let m = 0;
+  if (L.wasserM3 > 0)
+    m = Math.max(m, rest(L.wasserM3, mit('auspumpen').reduce((s, f) => s + (hat(f, 'tauchpumpe') ? WERTE.tauchpumpeM3Min : WERTE.tsAuspumpenM3Min) * kraft(f), 0)));
+  if (L.brandGeloescht && L.nachloeschenFortschritt < L.nachloeschenPmin)
+    m = Math.max(m, rest(L.nachloeschenPmin - L.nachloeschenFortschritt, [...mit('technisch'), ...mit('aussenangriff'), ...mit('innenangriff')].reduce((s, f) => s + trupp(f), 0)));
+  else if (L.technikFortschritt < L.technikPmin) m = Math.max(m, rest(L.technikPmin - L.technikFortschritt, mit('technisch').reduce((s, f) => s + trupp(f), 0)));
+  if (L.eingeklemmt > 0 && L.befreiungFortschritt < L.befreiungPmin)
+    m = Math.max(m, rest(L.befreiungPmin - L.befreiungFortschritt, mit('menschenrettung').reduce((s, f) => s + Math.min(f.besatzung, WERTE.rettungsTrupp) * kraft(f), 0)));
+  return m;
+}
+
+/**
+ * Mannschaft im Feuerwehrhaus auf wartende Fahrzeuge verteilen und Ausrückregel prüfen (je Wache).
+ * Ohne Ausrückmeldung nach AUSRUECKEN.lwzMin trägt sich die Wache in `e.lwzOffen` ein (LWZ alarmiert Ersatz).
+ */
+function besetzen(e: Einsatz, liste: FahrzeugZustand[], t: number, melde: Melde) {
+  for (const [sid, a] of Object.entries(e.alarmierungen)) {
+    const minSeit = (t - a.t0) / MIN;
+    const eigeneWache = liste.filter((f) => f.stationId === sid);
+    const wartend = eigeneWache.filter((f) => f.status === 'ausrueckend' && f.abfahrt === undefined && f.einsatzId === e.id);
+    if (wartend.length) {
+      const vergeben = new Set(eigeneWache.flatMap((f) => (f.einsatzId === e.id ? (f.crew ?? []).map((c) => c.nr) : [])));
+      const pool = a.ankunft.filter((x) => x.min <= minSeit && !vergeben.has(x.nr));
+      for (const f of wartend) {
+        const ty = typ(f);
+        f.crew ??= [];
+        while (f.crew.length < ty.besatzung) {
+          const i = naechsterSitz(pool, f.crew, ty.atemschutzGeraete > 0, minSeit);
+          if (i < 0) break;
+          const [x] = pool.splice(i, 1);
+          f.crew.push({ nr: x!.nr, as: x!.as, ma: x!.ma, fk: x!.fk });
+        }
+        f.besatzung = f.crew.length;
+        const mindest = mindestBesatzung(f.typ);
+        if (f.mindestSeit === undefined && f.crew.length >= mindest) f.mindestSeit = t;
+        const seitMindest = f.mindestSeit !== undefined ? (t - f.mindestSeit) / MIN : undefined;
+        if (ausrueckBereit(f.crew, ty.besatzung, mindest, seitMindest, minSeit, !!f.erzwungen)) {
+          f.abfahrt = t;
+          f.ankunft = t + (f.fahrzeitS ?? 0) * 1000;
+          a.ausgerueckt ??= t;
+        } else if (minSeit >= AUSRUECKEN.aufgebenMin) {
+          // nach 20 min ohne ausreichende Besatzung: Fahrzeug bleibt, Mitglieder stehen als Reserve im Haus
+          melde(t, `${f.name}: keine ausreichende Besatzung (${f.crew.length}) – bleibt im Feuerwehrhaus.`, f.eigen);
+          freigeben(f, t);
+        }
+      }
+    }
+    if (a.ausgerueckt === undefined && !a.lwzGemeldet && minSeit >= AUSRUECKEN.lwzMin) {
+      a.lwzGemeldet = true;
+      e.lwzOffen.push(sid);
+      const eigen = eigeneWache.some((f) => f.eigen);
+      if (eigen) e.eigenerAusfall = true;
+      melde(t, `LWZ: Keine Ausrückmeldung von ${a.name} – nächste Feuerwehr wird alarmiert.`, true);
+    }
+  }
+}
+
+/** Atemschutz-Sammelplatz: Trupps bilden, Flaschen tauschen, Erholung; Momentaufnahme für Planer/UI */
+function atemschutzTakt(e: Einsatz, vorOrt: FahrzeugZustand[], t: number, melde: Melde) {
+  const key = (f: FahrzeugZustand, c: Sitz) => `${f.stationId}:${c.nr}`;
+  const traeger = vorOrt.flatMap((f) => (f.crew ?? []).filter((c) => c.as).map((c) => key(f, c)));
+  const imEinsatz = new Set(vorOrt.flatMap((f) => (f.trupp && f.trupp.bis > t ? f.trupp.keys : [])));
+  // Fahrzeuge ohne Mannschaftsmodell (alte Spielstände/Tests): Besatzung mit Atemschutz als Träger zählen
+  for (const f of vorOrt)
+    if (!f.crew && hat(f, 'atemschutz')) for (let i = 0; i < Math.min(f.besatzung, 4); i++) traeger.push(`${f.id}#${i}`);
+  // Trupps, deren Flasche leer ist: Erholung beginnt
+  for (const f of vorOrt)
+    if (f.trupp && f.trupp.bis <= t) {
+      for (const k of f.trupp.keys) {
+        const st = (e.atemschutz[k] ??= { flaschen: 0, freiAb: 0 });
+        st.freiAb = f.trupp.bis + ATEMSCHUTZ.erholungMin * MIN;
+      }
+      f.trupp = undefined;
+    }
+  const frisch = () =>
+    traeger.filter((k) => {
+      const st = e.atemschutz[k];
+      return !imEinsatz.has(k) && (!st || (st.flaschen < ATEMSCHUTZ.flaschenMax && st.freiAb <= t));
+    });
+  const flaschen = () => vorOrt.reduce((s, f) => s + f.atemschutzVoll, 0);
+  const brauchtTrupp = (f: FahrzeugZustand) =>
+    f.aufgabe === 'innenangriff' || (f.aufgabe === 'menschenrettung' && (e.lage.art === 'brand' || e.lage.art === 'bma'));
+  for (const f of vorOrt) {
+    if (!brauchtTrupp(f) || f.trupp) continue;
+    const fr = frisch();
+    if (fr.length >= ATEMSCHUTZ.truppGroesse + ATEMSCHUTZ.sicherungstrupp && flaschen() >= ATEMSCHUTZ.truppGroesse) {
+      const keys = fr.slice(0, ATEMSCHUTZ.truppGroesse);
+      for (const k of keys) {
+        const st = (e.atemschutz[k] ??= { flaschen: 0, freiAb: 0 });
+        st.flaschen++;
+        imEinsatz.add(k);
+      }
+      // Flaschen vom eigenen Fahrzeug, sonst vom Fahrzeug mit den meisten vollen Geräten
+      for (let n = 0; n < ATEMSCHUTZ.truppGroesse; n++) {
+        const quelle = f.atemschutzVoll > 0 ? f : vorOrt.reduce((b, x) => (x.atemschutzVoll > b.atemschutzVoll ? x : b));
+        quelle.atemschutzVoll--;
+        quelle.verbrauch.atemschutz++;
+      }
+      f.trupp = { keys, bis: t + WERTE.atemschutzMin * MIN };
+    } else {
+      const grund = fr.length < ATEMSCHUTZ.truppGroesse + ATEMSCHUTZ.sicherungstrupp ? 'kein einsatzbereiter Atemschutztrupp (inkl. Sicherungstrupp)' : 'keine vollen Atemschutzflaschen';
+      melde(t, `${f.name}: ${grund} – ${f.aufgabe === 'innenangriff' ? 'Innenangriff' : 'Personensuche'} eingestellt. Atemschutz nachfordern.`, true);
+      f.aufgabe = hat(f, 'pumpe') && e.lage.art === 'brand' && !e.lage.brandGeloescht ? 'aussenangriff' : 'bereitstellung';
+      f.aufgabeSeit = t;
+    }
+  }
+  const fr = frisch().length;
+  const trupps = vorOrt.filter((f) => f.trupp && f.trupp.bis > t).length;
+  e.asLage = { frisch: fr, flaschen: flaschen(), trupps };
+}
+
+const istVU = (e: Einsatz) => e.ereignis.stichwort === 'T-VU' || e.ereignis.stichwort === 'T-VU-P';
+
+function npcMeldungen(e: Einsatz, t: number, melde: Melde) {
+  const R = e.npc.rettung, P = e.npc.polizei;
+  if (R && !R.gemeldet && t >= R.an) {
+    R.gemeldet = true;
+    melde(t, `Rettungsdienst (${R.name}) am Einsatzort.`);
+  }
+  if (P && !P.gemeldet && t >= P.an) {
+    P.gemeldet = true;
+    melde(t, `Polizei (${P.name}) am Einsatzort${istVU(e) ? ' – Unfallaufnahme läuft' : ''}.`);
+  }
+  if (P && istVU(e) && e.freigabeGemeldet && t === P.an + WERTE.unfallaufnahmeMin * MIN)
+    melde(t, 'Polizei: Unfallaufnahme abgeschlossen – Bergung freigegeben.', true);
+}
+
+function uebergabe(e: Einsatz, t: number): string {
+  const R = e.npc.rettung;
+  if (R && t >= R.an) return 'an den Rettungsdienst übergeben';
+  return 'Erstversorgung durch die Feuerwehr bis zum Eintreffen des Rettungsdienstes';
 }
 
 function wachse(L: LageWahr, min: number) {
@@ -650,14 +1002,8 @@ export function beende(e: Einsatz, fz: Map<string, FahrzeugZustand>, t: number) 
   for (const id of e.fahrzeuge) {
     const f = fz.get(id);
     if (!f || f.einsatzId !== e.id) continue;
-    if (f.status === 'vorOrt' || f.status === 'anfahrt' || f.status === 'ausrueckend') {
-      // Rückweg = bisher gefahrene Strecke; ohne Sondersignal langsamer (×1,3, geschätzt)
-      const zurueckS =
-        f.status === 'ausrueckend' ? 0 : f.status === 'anfahrt' && f.abfahrt !== undefined ? Math.max(0, (t - f.abfahrt) / 1000) : (f.fahrzeitS ?? 600);
-      f.status = 'rueckfahrt';
-      f.ankunft = t + Math.max(60, zurueckS * 1.3) * 1000;
-      f.aufgabe = undefined;
-    }
+    if (f.status === 'ausrueckend' && f.abfahrt === undefined) freigeben(f, t);
+    else if (f.status === 'vorOrt' || f.status === 'anfahrt' || f.status === 'ausrueckend') rueckfahrt(f, t);
   }
   e.meldungen.push({ t, text: 'Einsatz beendet. Fahrzeuge rücken ein.', wichtig: false });
 }
@@ -673,6 +1019,8 @@ export interface Einsatzbericht {
   wasserL: number;
   fahrzeuge: number;
   personalStunden: number;
+  /** Alarm bis Ausrücken des ersten Fahrzeugs der eigenen Wache (min) */
+  ausrueckMin?: number;
   absicherungVersaeumt: boolean;
   /** 1 (sehr gut) … 5 (ungenügend) – Bewertungsschema geschätzt, Verfeinerung in M5 */
   note: number;
@@ -686,10 +1034,18 @@ export function bericht(e: Einsatz, fz: Map<string, FahrzeugZustand>): Einsatzbe
   const eintreffen = e.erstesEintreffen ? (e.erstesEintreffen - e.start) / MIN : undefined;
   const dauerBrand = Math.max(1, (e.unterKontrolle ?? ende) - e.start) / MIN;
   const schaden = L.art === 'brand' || L.brandMaxM2 > 0 ? Math.min(100, (L.schaden / dauerBrand) * 100) : 0;
-  const fahrzeuge = e.fahrzeuge.map((id) => fz.get(id)).filter((f): f is FahrzeugZustand => !!f);
-  const personal = fahrzeuge.reduce((s, f) => s + f.besatzung, 0);
+  // Nur Fahrzeuge, die tatsächlich ausgerückt sind (nicht besetzte bleiben unberücksichtigt)
+  const fahrzeuge = e.fahrzeuge
+    .map((id) => fz.get(id))
+    .filter((f): f is FahrzeugZustand => !!f && f.einsatzId === e.id && f.status !== 'bereit' && f.status !== 'ausrueckend');
+  // Personalstunden: Besatzung × (Alarm bis Einsatzende + Rückfahrt)
+  const personalStunden = fahrzeuge.reduce((s, f) => s + f.besatzung * (dauerMin / 60 + ((f.fahrzeitS ?? 0) * 1.3) / 3600), 0);
+  const eigeneWache = fahrzeuge.find((f) => f.eigen)?.stationId ?? Object.keys(e.alarmierungen).find((sid) => e.fahrzeuge.some((id) => fz.get(id)?.eigen && fz.get(id)?.stationId === sid));
+  const al = eigeneWache ? e.alarmierungen[eigeneWache] : undefined;
+  const ausrueckMin = al?.ausgerueckt !== undefined ? (al.ausgerueckt - al.t0) / MIN : undefined;
   const anm: string[] = [];
   let punkte = 0;
+  if (e.eigenerAusfall) { punkte += 1.5; anm.push('Eigene Feuerwehr ohne Ausrückmeldung – die LWZ musste eine andere Feuerwehr alarmieren.'); }
   if (eintreffen !== undefined) {
     if (eintreffen > 15) { punkte += 1; anm.push(`Eintreffen nach ${Math.round(eintreffen)} min (Ziel ≤ 15 min, geschätzt).`); }
   } else { punkte += 3; anm.push('Kein Fahrzeug eingetroffen.'); }
@@ -715,7 +1071,8 @@ export function bericht(e: Einsatz, fz: Map<string, FahrzeugZustand>): Einsatzbe
     personenVerletzt: L.personenVerletzt,
     wasserL: Math.round(L.wasserVerbrauchtL),
     fahrzeuge: fahrzeuge.length,
-    personalStunden: Math.round(((personal * dauerMin) / 60) * 10) / 10,
+    personalStunden: Math.round(personalStunden * 10) / 10,
+    ausrueckMin: ausrueckMin !== undefined ? Math.round(ausrueckMin * 10) / 10 : undefined,
     absicherungVersaeumt: L.absicherungVersaeumt,
     note: Math.min(5, Math.max(1, Math.round(1 + punkte))),
     anmerkungen: anm,

@@ -2,6 +2,7 @@ import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { STICHWORT_BY_ID } from '../engine/incidents/catalog';
 import { TYP_BY_ID } from '../engine/fleet/types';
+import { alarmiereMannschaft } from '../engine/crew/mannschaft';
 import {
   aufgabeMoeglich,
   AUFGABE_TEXT,
@@ -9,18 +10,24 @@ import {
   fehlendeFaehigkeiten,
   MIN,
   STATUS_TEXT,
+  WERTE,
   type AufgabeTyp,
   type Einsatz,
   type FahrzeugZustand,
 } from '../engine/operation/einsatz';
 import {
+  alarmstufeErhoehen,
   aufgabeSetzen,
   dispoLaeuft,
   einsaetze,
   einsatzBeenden,
+  fahrzeugEntlassen,
   fahrzeuge,
   fuhrpark,
+  jetztAusrueckenLassen,
   lageHinweis,
+  mannschaft,
+  mitgliederVon,
   nachalarmieren,
   vorschlagUebernehmen,
 } from './einsatzleitung';
@@ -51,6 +58,12 @@ export function AusrueckAuswahl() {
   }, [e?.id]);
   if (!e) return null;
   const bereit = eigene.filter((f) => f.status === 'bereit');
+  const z = simulation()?.z;
+  const m = heimId.value ? mannschaft.value[heimId.value] : undefined;
+  // Rückmeldungen der Mannschaft (wie in einer Alarm-App): wer ist seit der Alarmierung im Feuerwehrhaus?
+  const vorschau = z && m && heimId.value ? alarmiereMannschaft(heimId.value, m, mitgliederVon(heimId.value), e.t, `${z.seed}|${e.id}`) : [];
+  const seit = (spielzeit.value - e.t) / MIN;
+  const da = vorschau.filter((a) => a.min <= seit);
   const umschalten = (id: string) => {
     const s = new Set(auswahl.value);
     if (s.has(id)) s.delete(id);
@@ -59,6 +72,12 @@ export function AusrueckAuswahl() {
   };
   return (
     <div class="ausrueck" data-testid="ausrueck">
+      {m && (
+        <div class="mannschaft-zeile" data-testid="mannschaft-vorschau">
+          Im Feuerwehrhaus: <b>{da.length}</b> eingetroffen (AS {da.filter((a) => a.as).length}, MA {da.filter((a) => a.ma).length})
+          <span class="muted"> · Rückmeldungen gesamt {vorschau.length}</span>
+        </div>
+      )}
       <div class="ausrueck-titel">Fahrzeuge (Vorschlag vorausgewählt)</div>
       {eigene.length === 0 && <p class="klein">Kein Fuhrpark geladen.</p>}
       <div class="fz-chips">
@@ -128,19 +147,31 @@ function FahrzeugKarte({ f, e, t }: { f: FahrzeugZustand; e: Einsatz; t: number 
   const steuerbar = f.eigen || e.zustaendig;
   const st = stationById.value.get(f.stationId);
   const fehler = useSignal<string | null>(null);
-  const eta = f.status === 'anfahrt' || f.status === 'ausrueckend' ? (f.ankunft ?? t) - t : 0;
+  const wartet = f.status === 'ausrueckend' && f.abfahrt === undefined;
+  const eta = !wartet && (f.status === 'anfahrt' || f.status === 'ausrueckend') ? (f.ankunft ?? t) - t : 0;
+  const as = f.crew ? f.crew.filter((c) => c.as).length : undefined;
   return (
     <li class={`fz-karte ${f.eigen ? 'eigen' : ''}`} data-testid="fz-karte">
       <div class="fz-kopf">
         <span class="fz-name">{f.name}</span>
-        <span class={`fz-status st-${f.status}`}>{STATUS_TEXT[f.status]}{eta > 0 ? ` · ${fmtMin(eta)}` : ''}</span>
+        <span class={`fz-status st-${f.status}`}>{wartet ? 'Besetzung' : STATUS_TEXT[f.status]}{eta > 0 ? ` · ${fmtMin(eta)}` : ''}</span>
       </div>
       <div class="muted klein">
-        {!f.eigen && `${st?.name ?? ''} · `}1:{f.besatzung - 1}
+        {!f.eigen && `${st?.name ?? ''} · `}
+        {wartet ? `Besatzung ${f.besatzung}/${ty.besatzung}` : f.besatzung > 0 ? `1:${f.besatzung - 1}` : ''}
+        {as !== undefined && as > 0 && ` · ${as} AS-Träger`}
         {ty.wasserL > 0 && ` · Tank ${Math.round(f.wasserL)}/${ty.wasserL} l`}
-        {ty.atemschutzGeraete > 0 && ` · AS ${f.atemschutzVoll}/${ty.atemschutzGeraete}`}
+        {ty.atemschutzGeraete > 0 && ` · Flaschen ${f.atemschutzVoll}/${ty.atemschutzGeraete}`}
         {f.aufgabe && ` · ${AUFGABE_TEXT[f.aufgabe]}`}
+        {f.trupp && f.trupp.bis > t && ` · Trupp unter Atemschutz (noch ${fmtMin(f.trupp.bis - t)})`}
       </div>
+      {wartet && f.eigen && z && (
+        <div class="aufgaben">
+          <button class="aufgabe-chip" disabled={f.besatzung < 2} onClick={() => (fehler.value = jetztAusrueckenLassen(z, f.id))} data-testid="jetzt-ausruecken">
+            Jetzt ausrücken{f.besatzung >= 2 ? ` (1:${f.besatzung - 1})` : ''}
+          </button>
+        </div>
+      )}
       {f.status === 'vorOrt' && steuerbar && e.phase !== 'beendet' && z && (
         <div class="aufgaben">
           {relevanteAufgaben(e).map((a) => {
@@ -158,10 +189,62 @@ function FahrzeugKarte({ f, e, t }: { f: FahrzeugZustand; e: Einsatz; t: number 
               </button>
             );
           })}
+          {e.bekannt.lage && (
+            <button class="aufgabe-chip leise" onClick={() => (fehler.value = fahrzeugEntlassen(z, e.id, f.id))} data-testid="einruecken">
+              Einrücken
+            </button>
+          )}
         </div>
       )}
       {fehler.value && <div class="klein fehler">{fehler.value}</div>}
     </li>
+  );
+}
+
+/** Alarmierte Wachen (Mannschaft/Ausrücken), Rettung/Polizei, Atemschutz-Sammelplatz */
+function WachenStatus({ e, t, fz }: { e: Einsatz; t: number; fz: FahrzeugZustand[] }) {
+  const wachen = Object.entries(e.alarmierungen);
+  const R = e.npc.rettung, P = e.npc.polizei;
+  const eta = (an: number) => (t >= an ? 'vor Ort' : `Eintreffen in ${fmtMin(an - t)}`);
+  const zeigeAs = e.bekannt.lage && (e.lage.art === 'brand' || e.lage.art === 'bma') && !e.lage.brandGeloescht;
+  return (
+    <div class="wachen klein" data-testid="wachen">
+      {wachen.map(([sid, a]) => {
+        const seit = (t - a.t0) / MIN;
+        const imHaus = a.ankunft.filter((x) => x.min <= seit).length;
+        const vergeben = fz.filter((f) => f.stationId === sid).reduce((s, f) => s + (f.crew?.length ?? 0), 0);
+        const eigen = sid === heimId.value;
+        const zustand =
+          a.ausgerueckt !== undefined
+            ? `ausgerückt nach ${Math.round((a.ausgerueckt - a.t0) / MIN)} min`
+            : a.lwzGemeldet
+              ? 'keine Ausrückmeldung – Ersatz alarmiert'
+              : `alarmiert · ${imHaus} im Feuerwehrhaus`;
+        return (
+          <div key={sid} class={`wache-zeile ${eigen ? 'eigen' : ''} ${a.lwzGemeldet && a.ausgerueckt === undefined ? 'warn' : ''}`}>
+            <span class="wache-name">{a.name}</span> <span class="muted">{zustand}</span>
+            {eigen && a.ausgerueckt !== undefined && imHaus > vergeben && <span class="muted"> · Reserve im Haus {imHaus - vergeben}</span>}
+          </div>
+        );
+      })}
+      {(R || P) && (
+        <div class="wache-zeile">
+          {R && <span>Rettung: {R.name.replace(/^Rotes Kreuz /, 'RK ')} – {eta(R.an)}</span>}
+          {R && P && ' · '}
+          {P && (
+            <span>
+              Polizei: {eta(P.an)}
+              {(e.ereignis.stichwort === 'T-VU' || e.ereignis.stichwort === 'T-VU-P') && t < P.an + WERTE.unfallaufnahmeMin * MIN && ` (Bergung frei ab ${fmtSpielzeit(P.an + WERTE.unfallaufnahmeMin * MIN, false)})`}
+            </span>
+          )}
+        </div>
+      )}
+      {zeigeAs && (
+        <div class="wache-zeile" data-testid="atemschutz">
+          Atemschutz: {e.asLage.frisch} Träger:innen einsatzbereit · {e.asLage.flaschen} volle Flaschen · {e.asLage.trupps} Trupp(s) im Einsatz
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -182,7 +265,7 @@ export function EinsatzPanel() {
             <div class="einsatz-kopf">
               <div>
                 <div class="einsatz-titel">
-                  {sw.name} · AS {ROEMISCH[e.ereignis.alarmstufe]}
+                  {sw.name} · Alarmstufe {ROEMISCH[e.alarmstufe]}
                 </div>
                 <div class="muted klein">
                   {st?.gemeinde} · seit {fmtMin(t - e.start)} · {e.zustaendig ? 'Einsatzleitung: eigene FF' : 'Unterstützung'}
@@ -212,6 +295,7 @@ export function EinsatzPanel() {
                 </div>
               </div>
             )}
+            <WachenStatus e={e} t={t} fz={fz} />
             <ul class="liste">
               {fz.map((f) => (
                 <FahrzeugKarte key={f.id} f={f} e={e} t={t} />
@@ -236,9 +320,20 @@ export function EinsatzPanel() {
                   class="btn"
                   onClick={async () => zeigeHinweis((await nachalarmieren(z, e.id)) ?? 'Nachbarfeuerwehr nachalarmiert.')}
                   data-testid="nachalarm"
+                  disabled={dispoLaeuft.value}
                 >
                   Weitere FF nachalarmieren
                 </button>
+                {e.alarmstufe < 4 && (
+                  <button
+                    class="btn"
+                    disabled={dispoLaeuft.value}
+                    onClick={async () => zeigeHinweis((await alarmstufeErhoehen(z, e.id)) ?? `Alarmstufe ${ROEMISCH[e.alarmstufe]} ausgelöst.`)}
+                    data-testid="alarmstufe"
+                  >
+                    Alarmstufe {ROEMISCH[e.alarmstufe + 1]} auslösen
+                  </button>
+                )}
                 {e.bekannt.lage && (
                   <button class="btn" onClick={() => vorschlagUebernehmen(z, e.id)} data-testid="vorschlag">
                     Vorschlag übernehmen
@@ -346,7 +441,8 @@ export function BerichtListe() {
               <span class={`note n${r.note}`}>Note {r.note}</span>
             </div>
             <div class="muted klein">
-              {fmtSpielzeit(r.alarm)} · {r.ort} · Eintreffen {r.eintreffenMin !== undefined ? `${Math.round(r.eintreffenMin)} min` : '–'} · Dauer {Math.round(r.dauerMin)} min
+              {fmtSpielzeit(r.alarm)} · {r.ort}
+              {r.ausrueckMin !== undefined ? ` · Ausrücken ${Math.round(r.ausrueckMin)} min` : ''} · Eintreffen {r.eintreffenMin !== undefined ? `${Math.round(r.eintreffenMin)} min` : '–'} · Dauer {Math.round(r.dauerMin)} min
               {r.schadenProzent > 0 ? ` · Schaden ${r.schadenProzent} %` : ''}
               {r.personenGerettet + r.personenVerletzt > 0 ? ` · Personen gerettet ${r.personenGerettet + r.personenVerletzt}` : ''} · {r.fahrzeuge} Fzg., {r.personalStunden} Personalstunden
             </div>
