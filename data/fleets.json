@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "$kommentar": "Echte Fuhrparks. Schlüssel = Stations-ID (siehe public/data/stations.json bzw. Info-Karte im Spiel). typ = ID aus src/engine/fleet/types.ts (KLF, KLF-L, LF, LF-B, TLF1000, TLF2000, TLF4000, TLF-B2000, RLF2000, GTLF, KDOF, MTF, LAST, LOG, SRF, HRF, OEF, ASF, SF, KRAN). Danach: npm run data:fleets",
+  "feuerwehren": {}
+}

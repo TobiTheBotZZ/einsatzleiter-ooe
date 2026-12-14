@@ -16,11 +16,13 @@
     "data:areas": "tsx scripts/build-areas.ts",
     "data:report": "tsx scripts/report-data.ts",
     "data:icons": "tsx scripts/make-icons.ts",
-    "data:all": "npm run data:stations && npm run data:boundaries && npm run data:areas && npm run data:features && npm run data:weather && npm run data:calibrate && npm run data:report",
+    "data:all": "npm run data:stations && npm run data:boundaries && npm run data:areas && npm run data:features && npm run data:graph && npm run data:fleets && npm run data:weather && npm run data:calibrate && npm run data:report",
     "data:features": "tsx scripts/build-features.ts",
     "data:weather": "tsx scripts/fetch-weather.ts",
     "data:calibrate": "tsx scripts/calibrate.ts",
-    "sim:jahr": "tsx scripts/sim-jahr.ts"
+    "sim:jahr": "tsx scripts/sim-jahr.ts",
+    "data:graph": "tsx scripts/build-graph.ts",
+    "data:fleets": "tsx scripts/build-fleets.ts"
   },
   "dependencies": {
     "@preact/signals": "^2.12.0",
